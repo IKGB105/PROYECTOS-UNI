@@ -3,6 +3,8 @@
 
 This project is a comprehensive calculator for Bipolar Junction Transistors (BJTs), developed in Python. It is designed to assist students, engineers, and electronics enthusiasts in analyzing and solving a wide range of BJT-related problems.
 
+![BJT amplifier design: DC load line and AC excursion, both checked against SOA](images/bjt-load-line-and-ac-excursion.png)
+
 ## Features
 
 - **DC and AC Analysis:** Perform detailed calculations for both direct current (DC) and alternating current (AC) analysis of BJT circuits.
@@ -23,7 +25,8 @@ Follow the on-screen prompts to input circuit values and select the type of anal
 
 ## Requirements
 
-- Python 3.x (no external dependencies required)
+- Python 3.x
+- `numpy`, `matplotlib`
 
 ## Project Structure
 
