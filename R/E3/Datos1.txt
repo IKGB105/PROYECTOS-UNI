@@ -1,0 +1,7 @@
+Estatura	Peso	Edad	Genero
+1.7	76	16	Masculino
+1.75	82	19	Masculino
+1.55	59	20	Masculino
+1.64	50	20	Masculino
+1.78	85	17	Femenino
+1.8	90	15	Femenino

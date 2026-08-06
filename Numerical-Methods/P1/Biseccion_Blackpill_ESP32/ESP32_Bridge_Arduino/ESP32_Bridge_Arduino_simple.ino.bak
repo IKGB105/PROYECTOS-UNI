@@ -1,0 +1,64 @@
+/*
+ * ESP32 UART Bridge - Arduino
+ * Puente transparente entre PC (USB) y STM32 Blackpill (UART)
+ * 
+ * Conexiones:
+ * ESP32 GPIO17 (TX2) → STM32 PA10 (RX1)
+ * ESP32 GPIO16 (RX2) → STM32 PA9 (TX1)
+ * GND común entre ambos
+ * 
+ * Compilar en Arduino IDE con:
+ * - Board: ESP32 Dev Module
+ * - Upload Speed: 115200
+ * - Flash Size: 4MB
+ */
+
+// Configuración de UART2 para STM32
+#define STM32_RX 16  // GPIO16 → STM32 TX (PA9)
+#define STM32_TX 17  // GPIO17 → STM32 RX (PA10)
+#define BAUD_RATE 9600
+
+// Crear objeto Serial para comunicación con STM32
+HardwareSerial STM32Serial(2);  // UART2
+
+void setup() {
+  // Inicializar Serial0 (USB - para PC)
+  Serial.begin(BAUD_RATE);
+  while (!Serial) {
+    delay(10);
+  }
+  
+  // Inicializar Serial2 (UART - para STM32)
+  STM32Serial.begin(BAUD_RATE, SERIAL_8N1, STM32_RX, STM32_TX);
+  
+  // Mensajes de inicio
+  Serial.println();
+  Serial.println("=====================================");
+  Serial.println("  ESP32 UART Bridge - Arduino");
+  Serial.println("  PC <-USB-> ESP32 <-UART-> STM32");
+  Serial.println("=====================================");
+  Serial.println();
+  Serial.println("Configuracion:");
+  Serial.println("  Baudrate: 9600");
+  Serial.println("  STM32 TX: GPIO16 <- PA9");
+  Serial.println("  STM32 RX: GPIO17 -> PA10");
+  Serial.println();
+  Serial.println("Bridge activo - Listo para recibir comandos");
+  Serial.println();
+  
+  delay(500);
+}
+
+void loop() {
+  // PC → STM32: Leer de USB y enviar a UART
+  if (Serial.available()) {
+    char c = Serial.read();
+    STM32Serial.write(c);
+  }
+  
+  // STM32 → PC: Leer de UART y enviar a USB
+  if (STM32Serial.available()) {
+    char c = STM32Serial.read();
+    Serial.write(c);
+  }
+}

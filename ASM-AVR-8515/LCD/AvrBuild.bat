@@ -1,0 +1,2 @@
+@ECHO OFF
+"C:\Program Files (x86)\Atmel\AVR Tools\AvrAssembler2\avrasm2.exe" -S "Z:\home\tostada105\proyects\Ensartador\LCD\labels.tmp" -fI -W+ie -C V2E -o "Z:\home\tostada105\proyects\Ensartador\LCD\LCD.hex" -d "Z:\home\tostada105\proyects\Ensartador\LCD\LCD.obj" -e "Z:\home\tostada105\proyects\Ensartador\LCD\LCD.eep" -m "Z:\home\tostada105\proyects\Ensartador\LCD\LCD.map" "Z:\home\tostada105\proyects\Ensartador\LCD\LCD.asm"

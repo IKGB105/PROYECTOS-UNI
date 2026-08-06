@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Calculadora RLC Transitorio - Demo</title>
+    <script src='https://cdn.jsdelivr.net/npm/chart.js'></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #2d2d2d;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+            overflow: hidden;
+            border: 1px solid #3d3d3d;
+        }
+        .header {
+            background: #2d2d2d;
+            border-bottom: 3px solid #6c757d;
+            color: #f5f5f5;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.8em; margin-bottom: 5px; font-weight: 600; }
+        .header p { color: #9e9e9e; font-size: 1em; font-weight: 400; }
+        .demo-banner {
+            background: #6c757d;
+            color: #f5f5f5;
+            text-align: center;
+            padding: 8px;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 25px;
+            background: #1a1a1a;
+        }
+        .card {
+            background: #2d2d2d;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #3d3d3d;
+        }
+        .card h2 {
+            color: #f5f5f5;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border-bottom: 2px solid #6c757d;
+            padding-bottom: 8px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #b0b0b0;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #3d3d3d;
+            border-radius: 4px;
+            font-size: 0.95em;
+            color: #f5f5f5;
+            transition: all 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #6c757d;
+            background: #242424;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        .btn-primary {
+            background: #495057;
+            color: #f5f5f5;
+        }
+        .btn-primary:hover {
+            background: #5a6268;
+        }
+        .btn-primary:disabled {
+            background: #3d3d3d;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-weight: 500;
+            text-align: center;
+            font-size: 0.95em;
+            border: 1px solid;
+        }
+        .status-idle { background: #2d2d2d; color: #9e9e9e; border-color: #3d3d3d; }
+        .status-calculating { background: #3d3416; color: #ffc107; border-color: #5a4e1e; }
+        .status-complete { background: #1e3d1e; color: #4caf50; border-color: #2e5a2e; }
+        .status-error { background: #3d1e1e; color: #f44336; border-color: #5a2e2e; }
+        .result-box {
+            background: #242424;
+            border-left: 3px solid #6c757d;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        .result-box h3 { color: #f5f5f5; margin-bottom: 8px; font-size: 1em; font-weight: 600; }
+        .result-value {
+            font-size: 1.8em;
+            font-weight: 600;
+            color: #9e9e9e;
+            margin: 8px 0;
+        }
+        .result-box p { color: #b0b0b0; font-size: 0.9em; }
+        .iteration-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #1a1a1a;
+            border-radius: 4px;
+            padding: 10px;
+            border: 1px solid #3d3d3d;
+        }
+        .iteration-item {
+            padding: 8px;
+            border-bottom: 1px solid #3d3d3d;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #b0b0b0;
+        }
+        .iteration-item:last-child {
+            border-bottom: none;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 15px;
+        }
+        .history-item {
+            background: #242424;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            border-left: 3px solid #6c757d;
+            font-size: 0.9em;
+            color: #b0b0b0;
+        }
+        .history-item strong { color: #f5f5f5; }
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.85em;
+            z-index: 1000;
+            background: #6c757d;
+            color: #f5f5f5;
+            border: 1px solid #5a6268;
+        }
+        .btn-tab {
+            padding: 12px 24px;
+            font-size: 0.95em;
+            font-weight: 600;
+            background: #2d2d2d;
+            color: #9e9e9e;
+            border: 2px solid #3d3d3d;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-tab:hover {
+            background: #3d3d3d;
+            color: #f5f5f5;
+        }
+        .btn-tab.active {
+            background: #495057;
+            color: #f5f5f5;
+            border-color: #6c757d;
+        }
+        @media (max-width: 768px) {
+            .content { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class='connection-status'>MODO DEMO</div>
+    
+    <div class='container'>
+        <div class='demo-banner'>
+            MODO DEMO - Simulación de Interfaz
+        </div>
+        
+        <div class='header'>
+            <h1>Métodos Numéricos</h1>
+            <p>Bisección + Gauss-Jordan - Proyecto Final</p>
+        </div>
+        
+        <!-- Selector de Modo -->
+        <div style='padding: 20px; background: #1a1a1a; border-bottom: 2px solid #3d3d3d;'>
+            <div style='max-width: 1200px; margin: 0 auto; display: flex; gap: 10px;'>
+                <button class='btn-tab active' onclick='setMode(1)' id='tabBisec'>Bisección (RLC)</button>
+                <button class='btn-tab' onclick='setMode(2)' id='tabGauss'>Gauss-Jordan (Mallas)</button>
+            </div>
+        </div>
+        
+        <!-- MODO 1: BISECCIÓN -->
+        <div class='content' id='modo1' style='display: grid;'>
+            <div>
+                <div class='card'>
+                    <h2>Parámetros del Circuito</h2>
+                    <form id='calcForm'>
+                        <div class='form-group'>
+                            <label>Inductancia L (Henry)</label>
+                            <input type='number' id='L' step='any' value='0.001' required>
+                        </div>
+                        <div class='form-group'>
+                            <label>Capacitancia C (Farad)</label>
+                            <input type='number' id='C' step='any' value='0.000001' required>
+                        </div>
+                        <div class='form-group'>
+                            <label>Relación q/q0</label>
+                            <input type='number' id='qq0' step='any' value='0.5' required>
+                        </div>
+                        <div class='form-group'>
+                            <label>Tiempo t (segundos)</label>
+                            <input type='number' id='t' step='any' value='0.01' required>
+                        </div>
+                        <div class='form-row'>
+                            <div class='form-group'>
+                                <label>Intervalo a (Ohms)</label>
+                                <input type='number' id='a' step='any' value='0' required>
+                            </div>
+                            <div class='form-group'>
+                                <label>Intervalo b (Ohms)</label>
+                                <input type='number' id='b' step='any' value='100' required>
+                            </div>
+                        </div>
+                        <div class='form-group'>
+                            <label>Cifras significativas n</label>
+                            <input type='number' id='cifras' value='4' required>
+                            <small style='color: #9e9e9e; font-size: 0.85em;'>εs = (0.5 × 10^(2-n))%</small>
+                        </div>
+                        <button type='submit' class='btn btn-primary' id='calcBtn'>
+                            CALCULAR RESISTENCIA
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div>
+                <div class='card'>
+                    <div id='statusBox' class='status status-idle'>
+                        Esperando cálculo...
+                    </div>
+                    
+                    <div id='results' style='display:none;'>
+                        <div class='result-box'>
+                            <h3>Resistencia Crítica</h3>
+                            <div class='result-value' id='resultR'>-- Ω</div>
+                            <p>Iteraciones: <strong id='resultIter'>--</strong></p>
+                            <p>Error εa: <strong id='resultError'>--</strong> %</p>
+                            <p>R crítica teórica = 2√(L/C) = <strong id='resultTheory'>--</strong> Ω</p>
+                        </div>
+                        
+                        <h2>Respuesta Transitoria q(t)</h2>
+                        <div class='chart-container' style='height: 300px;'>
+                            <canvas id='chartRLC'></canvas>
+                        </div>
+                        
+                        <h2 style='margin-top: 20px;'>Convergencia</h2>
+                        <div class='chart-container' style='height: 250px;'>
+                            <canvas id='chartCanvas'></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class='card' style='margin-top: 20px; background: #1a1a1a; padding: 15px;'>
+                        <h2 style='font-size: 1em; margin-bottom: 10px;'>Iteraciones</h2>
+                        <div class='iteration-list' id='iterations'></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MODO 2: GAUSS-JORDAN -->
+        <div class='content' id='modo2' style='display: none;'>
+            <div>
+                <div class='card'>
+                    <h2>Sistema de Ecuaciones 6×6</h2>
+                    <p style='color: #9e9e9e; font-size: 0.9em; margin-bottom: 15px;'>
+                        Ingrese los coeficientes de la matriz [R]×[I] = [V]
+                    </p>
+                    
+                    <div style='display: flex; gap: 10px; margin-bottom: 15px;'>
+                        <button class='btn btn-primary' style='flex: 1;' onclick='cargarEjemploGJ()'>Cargar Ejemplo</button>
+                        <button class='btn btn-primary' style='flex: 1; background: #3d3d3d;' onclick='limpiarMatrizGJ()'>Limpiar</button>
+                    </div>
+                    
+                    <div style='max-height: 600px; overflow-y: auto;'>
+                        <table style='width: 100%; border-collapse: collapse;'>
+                            <thead>
+                                <tr style='background: #1a1a1a;'>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>Ec.</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₁</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₂</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₃</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₄</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₅</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>R₁₆</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>=</th>
+                                    <th style='padding: 8px; color: #9e9e9e; font-size: 0.8em;'>V</th>
+                                </tr>
+                            </thead>
+                            <tbody id='matrizInputs'>
+                                <!-- Se generará dinámicamente con JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <button class='btn btn-primary' onclick='resolverGJ()' style='margin-top: 15px;'>
+                        RESOLVER SISTEMA
+                    </button>
+                </div>
+            </div>
+            
+            <div>
+                <div class='card'>
+                    <div id='statusBoxGJ' class='status status-idle'>
+                        Esperando sistema...
+                    </div>
+                    
+                    <div id='resultsGJ' style='display:none;'>
+                        <h2>Solución del Sistema</h2>
+                        <div id='corrientesGJ'></div>
+                    </div>
+                    
+                    <div class='card' style='margin-top: 20px; background: #1a1a1a; padding: 15px;'>
+                        <h2 style='font-size: 1em; margin-bottom: 10px;'>Proceso de Eliminación</h2>
+                        <div class='iteration-list' id='processoGJ' style='max-height: 500px;'></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+        let chartRLC;
+        let iterationData = [];
+        let modoActual = 1;
+        
+        // Cambiar modo
+        function setMode(modo) {
+            modoActual = modo;
+            document.getElementById('modo1').style.display = modo === 1 ? 'grid' : 'none';
+            document.getElementById('modo2').style.display = modo === 2 ? 'grid' : 'none';
+            
+            document.getElementById('tabBisec').className = modo === 1 ? 'btn-tab active' : 'btn-tab';
+            document.getElementById('tabGauss').className = modo === 2 ? 'btn-tab active' : 'btn-tab';
+        }
+        
+        // ======= BISECCIÓN =======
+        
+        // Función para evaluar f(R) = e^(-(R/2L)t) × cos[√(1/LC-(R/2L)²)t] - q/q0
+        function evaluateRLC(R, L, C, qq0, t) {
+            let exponente = -(R / (2.0 * L)) * t;
+            let termino_raiz = (1.0 / (L * C)) - Math.pow(R / (2.0 * L), 2);
+            
+            if(termino_raiz < 0) {
+                // Sobreamortiguado
+                return Math.exp(exponente) - qq0;
+            }
+            
+            let cos_argumento = Math.sqrt(termino_raiz) * t;
+            return Math.exp(exponente) * Math.cos(cos_argumento) - qq0;
+        }
+        
+        // Simular cálculo de bisección
+        function simulateBisection(L, C, qq0, t, a, b, cifras) {
+            let iterations = [];
+            // Calcular tolerancia: εs = (0.5 × 10^(2-n))%
+            let tolerancia = 0.5 * Math.pow(10, 2 - cifras);
+            let fa = evaluateRLC(a, L, C, qq0, t);
+            
+            for(let i = 1; i <= 50; i++) {
+                let c = (a + b) / 2.0;
+                let fc = evaluateRLC(c, L, C, qq0, t);
+                // Error aproximado: εa = |(b-a)/c| × 100%
+                let error = (c !== 0) ? Math.abs((b - a) / c) * 100.0 : 100.0;
+                
+                iterations.push({
+                    iter: i,
+                    a: a,
+                    b: b,
+                    c: c,
+                    fc: fc,
+                    error: error
+                });
+                
+                // Verificar convergencia: εa ≤ εs
+                if(error <= tolerancia || Math.abs(fc) < 1e-10) {
+                    break;
+                }
+                
+                fa = evaluateRLC(a, L, C, qq0, t);
+                if(fc * fa < 0) {
+                    b = c;
+                } else {
+                    a = c;
+                }
+            }
+            
+            return iterations;
+        }
+        
+        // Agregar iteración a la lista
+        function addIteration(iter, R, fR, error) {
+            const div = document.createElement('div');
+            div.className = 'iteration-item';
+            div.textContent = `Iter ${iter}: R=${R.toFixed(6)} Ω, f(R)=${fR.toExponential(4)}, εa=${error.toFixed(6)}%`;
+            const container = document.getElementById('iterations');
+            container.insertBefore(div, container.firstChild);
+            if(container.children.length > 20) container.removeChild(container.lastChild);
+        }
+        
+        // Actualizar gráfica
+        function updateChart(iter, R) {
+            iterationData.push({x: iter, y: R});
+            if(chart) {
+                // Ajustar el máximo del eje X dinámicamente
+                if(iter > 100) {
+                    chart.options.scales.x.max = Math.ceil(iter / 10) * 10;
+                } else {
+                    chart.options.scales.x.max = 100;
+                }
+                chart.update('none');
+            }
+        }
+        
+        // Mostrar resultado final
+        function showResult(R, iterations, L, C, error) {
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('resultR').textContent = R.toFixed(6) + ' Ω';
+            document.getElementById('resultIter').textContent = iterations;
+            document.getElementById('resultError').textContent = error.toFixed(6);
+            
+            let theory = 2.0 * Math.sqrt(L / C);
+            document.getElementById('resultTheory').textContent = theory.toFixed(6);
+            
+            // Generar gráfica de respuesta transitoria
+            generateRLCResponse(R, L, C);
+            
+            updateStatus('Cálculo completado', 'complete');
+            
+            // Habilitar botón
+            document.getElementById('calcBtn').disabled = false;
+        }
+        
+        // Generar respuesta transitoria q(t)
+        function generateRLCResponse(R, L, C) {
+            const q0 = 1.0; // Carga inicial normalizada
+            const tMax = 10.0 * L / R; // Tiempo suficiente para ver decaimiento
+            const numPoints = 500;
+            const dt = tMax / numPoints;
+            
+            let rlcData = [];
+            let tipo = '';
+            
+            // Calcular parámetros del sistema
+            const alpha = R / (2.0 * L); // Factor de amortiguamiento
+            const omega0 = 1.0 / Math.sqrt(L * C); // Frecuencia natural
+            const discriminante = omega0 * omega0 - alpha * alpha;
+            
+            for(let i = 0; i <= numPoints; i++) {
+                let t = i * dt;
+                let q = 0;
+                
+                if(discriminante > 0) {
+                    // Subamortiguado (oscilatorio)
+                    tipo = 'Subamortiguado (Oscilatorio)';
+                    const omega_d = Math.sqrt(discriminante);
+                    q = q0 * Math.exp(-alpha * t) * Math.cos(omega_d * t);
+                } else if(discriminante < -1e-6) {
+                    // Sobreamortiguado
+                    tipo = 'Sobreamortiguado';
+                    const s1 = -alpha + Math.sqrt(alpha * alpha - omega0 * omega0);
+                    const s2 = -alpha - Math.sqrt(alpha * alpha - omega0 * omega0);
+                    q = q0 * ((s2 * Math.exp(s1 * t) - s1 * Math.exp(s2 * t)) / (s2 - s1));
+                } else {
+                    // Críticamente amortiguado
+                    tipo = 'Críticamente Amortiguado';
+                    q = q0 * Math.exp(-alpha * t) * (1 + alpha * t);
+                }
+                
+                rlcData.push({x: t * 1000, y: q}); // t en milisegundos
+            }
+            
+            // Destruir gráfica anterior si existe
+            if(chartRLC) chartRLC.destroy();
+            
+            // Crear nueva gráfica
+            const ctx = document.getElementById('chartRLC').getContext('2d');
+            chartRLC = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'q(t) / q₀ - ' + tipo,
+                        data: rlcData,
+                        borderColor: '#6c757d',
+                        backgroundColor: 'rgba(108, 117, 125, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointBackgroundColor: '#6c757d',
+                        pointBorderColor: '#9e9e9e'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            type: 'linear',
+                            title: { display: true, text: 'Tiempo (ms)', color: '#b0b0b0' },
+                            ticks: { color: '#9e9e9e' },
+                            grid: { color: '#3d3d3d' }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Carga q(t) / q₀', color: '#b0b0b0' },
+                            ticks: { color: '#9e9e9e' },
+                            grid: { color: '#3d3d3d' }
+                        }
+                    },
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            labels: { color: '#b0b0b0', font: { size: 11 } }
+                        },
+                        tooltip: { 
+                            mode: 'nearest',
+                            intersect: false,
+                            backgroundColor: 'rgba(45, 45, 45, 0.95)',
+                            titleColor: '#f5f5f5',
+                            bodyColor: '#e0e0e0',
+                            borderColor: '#6c757d',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    return 'q/q₀ = ' + context.parsed.y.toFixed(4) + ' @ ' + context.parsed.x.toFixed(2) + ' ms';
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+        
+        // Actualizar estado
+        function updateStatus(message, type) {
+            const box = document.getElementById('statusBox');
+            box.textContent = message;
+            box.className = 'status status-' + type;
+        }
+        
+        // ======= GAUSS-JORDAN =======
+        
+        // Generar inputs de matriz
+        function generarMatrizInputs() {
+            const tbody = document.getElementById('matrizInputs');
+            tbody.innerHTML = '';
+            
+            for(let i = 0; i < 6; i++) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style='padding: 4px; text-align: center; color: #9e9e9e; font-weight: 600;'>${i+1}</td>
+                `;
+                
+                for(let j = 0; j < 6; j++) {
+                    const td = document.createElement('td');
+                    td.style.padding = '4px';
+                    td.innerHTML = `<input type='number' step='any' value='0' 
+                        id='m${i}${j}' 
+                        style='width: 100%; padding: 6px; background: #1a1a1a; border: 1px solid #3d3d3d; 
+                        color: #f5f5f5; border-radius: 3px; text-align: center; font-size: 0.85em;'>`;
+                    tr.appendChild(td);
+                }
+                
+                tr.innerHTML += `<td style='padding: 4px; text-align: center; color: #9e9e9e;'>=</td>`;
+                
+                const tdV = document.createElement('td');
+                tdV.style.padding = '4px';
+                tdV.innerHTML = `<input type='number' step='any' value='0' 
+                    id='v${i}' 
+                    style='width: 100%; padding: 6px; background: #1a1a1a; border: 1px solid #6c757d; 
+                    color: #f5f5f5; border-radius: 3px; text-align: center; font-size: 0.85em; font-weight: 600;'>`;
+                tr.appendChild(tdV);
+                
+                tbody.appendChild(tr);
+            }
+        }
+        
+        // Cargar ejemplo
+        function cargarEjemploGJ() {
+            // Sistema diagonal dominante
+            const ejemplo = [
+                [10, -2, 0, 0, 0, 0, 10],
+                [-2, 10, -2, 0, 0, 0, 10],
+                [0, -2, 10, -2, 0, 0, 10],
+                [0, 0, -2, 10, -2, 0, 10],
+                [0, 0, 0, -2, 10, -2, 10],
+                [0, 0, 0, 0, -2, 10, 10]
+            ];
+            
+            for(let i = 0; i < 6; i++) {
+                for(let j = 0; j < 6; j++) {
+                    document.getElementById(`m${i}${j}`).value = ejemplo[i][j];
+                }
+                document.getElementById(`v${i}`).value = ejemplo[i][6];
+            }
+            
+            addProcesoGJ('Ejemplo cargado: Sistema diagonal dominante 6×6');
+        }
+        
+        // Limpiar matriz
+        function limpiarMatrizGJ() {
+            for(let i = 0; i < 6; i++) {
+                for(let j = 0; j < 6; j++) {
+                    document.getElementById(`m${i}${j}`).value = 0;
+                }
+                document.getElementById(`v${i}`).value = 0;
+            }
+            document.getElementById('processoGJ').innerHTML = '';
+            document.getElementById('resultsGJ').style.display = 'none';
+            document.getElementById('statusBoxGJ').textContent = 'Matriz limpiada';
+            document.getElementById('statusBoxGJ').className = 'status status-idle';
+        }
+        
+        // Agregar log de proceso
+        function addProcesoGJ(texto) {
+            const div = document.createElement('div');
+            div.className = 'iteration-item';
+            div.textContent = texto;
+            document.getElementById('processoGJ').appendChild(div);
+        }
+        
+        // Resolver sistema Gauss-Jordan
+        function resolverGJ() {
+            document.getElementById('statusBoxGJ').textContent = 'Resolviendo...';
+            document.getElementById('statusBoxGJ').className = 'status status-calculating';
+            document.getElementById('processoGJ').innerHTML = '';
+            
+            // Leer matriz
+            let A = [];
+            for(let i = 0; i < 6; i++) {
+                A[i] = [];
+                for(let j = 0; j < 7; j++) {
+                    if(j < 6) {
+                        A[i][j] = parseFloat(document.getElementById(`m${i}${j}`).value);
+                    } else {
+                        A[i][j] = parseFloat(document.getElementById(`v${i}`).value);
+                    }
+                }
+            }
+            
+            addProcesoGJ('=== INICIANDO ELIMINACIÓN GAUSS-JORDAN ===');
+            addProcesoGJ('Matriz aumentada [A|b]:');
+            for(let i = 0; i < 6; i++) {
+                let row = `Fila ${i+1}: [ `;
+                for(let j = 0; j < 7; j++) {
+                    row += A[i][j].toFixed(3) + ' ';
+                    if(j === 5) row += '| ';
+                }
+                row += ']';
+                addProcesoGJ(row);
+            }
+            
+            // Algoritmo Gauss-Jordan
+            for(let col = 0; col < 6; col++) {
+                addProcesoGJ(`\n--- Procesando columna ${col+1} ---`);
+                
+                // Encontrar pivote (pivoteo parcial)
+                let maxRow = col;
+                let maxVal = Math.abs(A[col][col]);
+                for(let k = col + 1; k < 6; k++) {
+                    if(Math.abs(A[k][col]) > maxVal) {
+                        maxVal = Math.abs(A[k][col]);
+                        maxRow = k;
+                    }
+                }
+                
+                if(maxVal < 1e-10) {
+                    document.getElementById('statusBoxGJ').textContent = 'ERROR: Matriz singular';
+                    document.getElementById('statusBoxGJ').className = 'status status-error';
+                    addProcesoGJ('ERROR: Pivote cercano a cero - matriz singular');
+                    return;
+                }
+                
+                // Intercambiar filas si necesario
+                if(maxRow !== col) {
+                    addProcesoGJ(`Intercambiar fila ${col+1} ↔ fila ${maxRow+1} (pivote = ${A[maxRow][col].toFixed(6)})`);
+                    let temp = A[col];
+                    A[col] = A[maxRow];
+                    A[maxRow] = temp;
+                }
+                
+                // Normalizar fila pivote
+                let pivot = A[col][col];
+                addProcesoGJ(`Normalizar fila ${col+1} (dividir por ${pivot.toFixed(6)})`);
+                for(let j = 0; j < 7; j++) {
+                    A[col][j] /= pivot;
+                }
+                
+                // Eliminar columna en otras filas
+                for(let i = 0; i < 6; i++) {
+                    if(i !== col) {
+                        let factor = A[i][col];
+                        if(Math.abs(factor) > 1e-10) {
+                            addProcesoGJ(`Fila ${i+1} = Fila ${i+1} - ${factor.toFixed(6)} × Fila ${col+1}`);
+                            for(let j = 0; j < 7; j++) {
+                                A[i][j] -= factor * A[col][j];
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Extraer soluciones
+            addProcesoGJ('\n=== SOLUCIONES FINALES ===');
+            let corrientes = [];
+            for(let i = 0; i < 6; i++) {
+                corrientes[i] = A[i][6];
+                addProcesoGJ(`I${i+1} = ${corrientes[i].toFixed(6)} A`);
+            }
+            
+            // Mostrar resultados
+            document.getElementById('resultsGJ').style.display = 'block';
+            let html = '';
+            for(let i = 0; i < 6; i++) {
+                html += `
+                    <div class='result-box'>
+                        <h3>Corriente I${i+1}</h3>
+                        <div class='result-value'>${corrientes[i].toFixed(6)} A</div>
+                    </div>
+                `;
+            }
+            document.getElementById('corrientesGJ').innerHTML = html;
+            
+            document.getElementById('statusBoxGJ').textContent = 'Sistema resuelto correctamente';
+            document.getElementById('statusBoxGJ').className = 'status status-complete';
+        }
+        
+        // Inicializar gráfica
+        function initChart() {
+            const ctx = document.getElementById('chartCanvas').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Resistencia R (Ω)',
+                        data: iterationData,
+                        borderColor: '#9e9e9e',
+                        backgroundColor: 'rgba(158, 158, 158, 0.1)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: '#9e9e9e',
+                        pointBorderColor: '#6c757d'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            type: 'linear',
+                            title: { display: true, text: 'Iteración', color: '#b0b0b0' },
+                            max: 100,
+                            min: 0,
+                            ticks: { color: '#9e9e9e' },
+                            grid: { color: '#3d3d3d' }
+                        },
+                        y: { 
+                            title: { display: true, text: 'R (Ω)', color: '#b0b0b0' },
+                            ticks: { color: '#9e9e9e' },
+                            grid: { color: '#3d3d3d' }
+                        }
+                    },
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            labels: { color: '#b0b0b0', font: { size: 12 } }
+                        },
+                        tooltip: { 
+                            mode: 'index', 
+                            intersect: false,
+                            backgroundColor: 'rgba(45, 45, 45, 0.95)',
+                            titleColor: '#f5f5f5',
+                            bodyColor: '#e0e0e0',
+                            borderColor: '#6c757d',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Manejar envío del formulario
+        document.getElementById('calcForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Obtener valores
+            const L = parseFloat(document.getElementById('L').value);
+            const C = parseFloat(document.getElementById('C').value);
+            const qq0 = parseFloat(document.getElementById('qq0').value);
+            const t = parseFloat(document.getElementById('t').value);
+            const a = parseFloat(document.getElementById('a').value);
+            const b = parseFloat(document.getElementById('b').value);
+            const cifras = parseInt(document.getElementById('cifras').value);
+            
+            // Limpiar datos anteriores
+            iterationData = [];
+            document.getElementById('iterations').innerHTML = '';
+            if(chart) chart.destroy();
+            initChart();
+            
+            // Deshabilitar botón y mostrar estado
+            document.getElementById('calcBtn').disabled = true;
+            updateStatus('Calculando...', 'calculating');
+            
+            // Simular cálculo
+            const results = simulateBisection(L, C, qq0, t, a, b, cifras);
+            
+            // Mostrar iteraciones con animación
+            let delay = 0;
+            results.forEach((iteration, index) => {
+                setTimeout(() => {
+                    addIteration(iteration.iter, iteration.c, iteration.fc, iteration.error);
+                    updateChart(iteration.iter, iteration.c);
+                    
+                    // Si es la última iteración, mostrar resultado
+                    if(index === results.length - 1) {
+                        setTimeout(() => {
+                            showResult(iteration.c, iteration.iter, L, C, iteration.error);
+                        }, 300);
+                    }
+                }, delay);
+                delay += 100; // 100ms entre iteraciones
+            });
+        });
+        
+        // Inicializar
+        initChart();
+        generarMatrizInputs();
+    </script>
+</body>
+</html>

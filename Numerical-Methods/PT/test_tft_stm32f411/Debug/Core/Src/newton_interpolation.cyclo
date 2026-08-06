@@ -1,0 +1,5 @@
+../Core/Src/newton_interpolation.c:23:13:CalculateDividedDifferences	4
+../Core/Src/newton_interpolation.c:45:6:Newton_Init	1
+../Core/Src/newton_interpolation.c:64:6:Newton_Init_Subsampled	4
+../Core/Src/newton_interpolation.c:98:7:Newton_Evaluate	8
+../Core/Src/newton_interpolation.c:123:13:Newton_GetTransferFunction	1

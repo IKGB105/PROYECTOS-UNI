@@ -1,0 +1,73 @@
+.global _start
+
+_start:
+    LDR R0, =array          @ Load the address of the unordered array into R0
+    LDR R1, =array_size     @ Load the address of the array size into R1
+    LDR R1, [R1]            @ Load the value of the array size into R1
+    SUB R1, R1, #1          @ Decrement array size by 1 (for loop condition)
+
+outer_loop:
+    MOV R2, #0              @ Initialize inner loop counter (R2 = 0)
+    MOV R3, R0              @ Copy the base address of the array into R3
+
+inner_loop:
+    LDR R4, [R3]            @ Load the current element (R4 = array[i])
+    LDR R5, [R3, #4]        @ Load the next element (R5 = array[i+1])
+    CMP R4, R5              @ Compare array[i] and array[i+1]
+    BLE no_swap             @ If array[i] <= array[i+1], skip swapping
+
+    @ Swap array[i] and array[i+1]
+    STR R5, [R3]            @ Store array[i+1] in array[i]
+    STR R4, [R3, #4]        @ Store array[i] in array[i+1]
+
+no_swap:
+    ADD R3, R3, #4          @ Move to the next element in the array
+    ADD R2, R2, #1          @ Increment inner loop counter
+    CMP R2, R1              @ Check if inner loop counter < array size - 1
+    BLT inner_loop          @ If true, repeat inner loop
+
+    SUBS R1, R1, #1         @ Decrement outer loop counter
+    BGT outer_loop          @ If outer loop counter > 0, repeat outer loop
+
+    @ End of sorting
+    B end_program
+
+@ Data Section
+.data
+array:
+    .word 5, 3, 8, 1, 9, 2, 7, 4, 6  @ Unordered array of decimal numbers
+array_size:
+    .word 9                          @ Size of the array
+
+@ End of program
+end_program:
+    B end_program                    @ Infinite loop to end the program
+
+
+Initialization:
+
+R0 holds the base address of the array.
+
+R1 holds the size of the array minus 1 (used for loop conditions).
+
+Outer Loop:
+
+The outer loop runs n-1 times, where n is the size of the array.
+
+It ensures that the largest unsorted element "bubbles up" to its correct position in each iteration.
+
+Inner Loop:
+
+The inner loop compares adjacent elements in the array.
+
+If the current element is greater than the next element, they are swapped.
+
+Swapping:
+
+The STR and LDR instructions are used to swap the values of two adjacent elements.
+
+Termination:
+
+The outer loop terminates when all elements are sorted.
+
+The program ends with an infinite loop (B end_program).

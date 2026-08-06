@@ -1,0 +1,127 @@
+Certainly! Below is an example of an ARM assembly program that takes two **sorted** vectors (arrays), merges them into a new vector, and ensures the new vector is also sorted. This is known as the **Merge** operation from the Merge Sort algorithm.
+
+---
+
+### ARM Assembly Code: Merge Two Sorted Vectors into a New Sorted Vector
+
+```assembly
+.global _start
+
+_start:
+    LDR R0, =vector1        @ Load the address of the first sorted vector
+    LDR R1, =vector2        @ Load the address of the second sorted vector
+    LDR R2, =merged_vector  @ Load the address of the new merged vector
+    LDR R3, =vector1_size   @ Load the address of the size of vector1
+    LDR R3, [R3]            @ Load the size of vector1 into R3
+    LDR R4, =vector2_size   @ Load the address of the size of vector2
+    LDR R4, [R4]            @ Load the size of vector2 into R4
+    MOV R5, #0              @ Initialize index for vector1 (i = 0)
+    MOV R6, #0              @ Initialize index for vector2 (j = 0)
+    MOV R7, #0              @ Initialize index for merged_vector (k = 0)
+
+merge_loop:
+    CMP R5, R3              @ Check if we've reached the end of vector1
+    BGE copy_vector2         @ If yes, copy the remaining elements of vector2
+    CMP R6, R4              @ Check if we've reached the end of vector2
+    BGE copy_vector1         @ If yes, copy the remaining elements of vector1
+
+    @ Compare elements from vector1 and vector2
+    LDR R8, [R0, R5, LSL #2] @ Load vector1[i] (R5 is the index, LSL #2 for word alignment)
+    LDR R9, [R1, R6, LSL #2] @ Load vector2[j] (R6 is the index, LSL #2 for word alignment)
+    CMP R8, R9              @ Compare vector1[i] and vector2[j]
+    BGT copy_vector2_element @ If vector1[i] > vector2[j], copy vector2[j]
+
+copy_vector1_element:
+    STR R8, [R2, R7, LSL #2] @ Store vector1[i] in merged_vector[k]
+    ADD R5, R5, #1           @ Increment vector1 index (i++)
+    B increment_k            @ Jump to increment merged_vector index
+
+copy_vector2_element:
+    STR R9, [R2, R7, LSL #2] @ Store vector2[j] in merged_vector[k]
+    ADD R6, R6, #1           @ Increment vector2 index (j++)
+    B increment_k            @ Jump to increment merged_vector index
+
+increment_k:
+    ADD R7, R7, #1           @ Increment merged_vector index (k++)
+    B merge_loop             @ Repeat the merge loop
+
+copy_vector1:
+    CMP R5, R3              @ Check if there are remaining elements in vector1
+    BGE end_merge           @ If not, end the merge
+    LDR R8, [R0, R5, LSL #2] @ Load vector1[i]
+    STR R8, [R2, R7, LSL #2] @ Store vector1[i] in merged_vector[k]
+    ADD R5, R5, #1           @ Increment vector1 index (i++)
+    ADD R7, R7, #1           @ Increment merged_vector index (k++)
+    B copy_vector1           @ Repeat until all elements of vector1 are copied
+
+copy_vector2:
+    CMP R6, R4              @ Check if there are remaining elements in vector2
+    BGE end_merge           @ If not, end the merge
+    LDR R9, [R1, R6, LSL #2] @ Load vector2[j]
+    STR R9, [R2, R7, LSL #2] @ Store vector2[j] in merged_vector[k]
+    ADD R6, R6, #1           @ Increment vector2 index (j++)
+    ADD R7, R7, #1           @ Increment merged_vector index (k++)
+    B copy_vector2           @ Repeat until all elements of vector2 are copied
+
+end_merge:
+    B end_merge              @ Infinite loop to end the program
+
+@ Data Section
+.data
+vector1:
+    .word 1, 3, 5, 7, 9      @ First sorted vector
+vector1_size:
+    .word 5                  @ Size of vector1
+vector2:
+    .word 2, 4, 6, 8, 10     @ Second sorted vector
+vector2_size:
+    .word 5                  @ Size of vector2
+merged_vector:
+    .word 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 @ New vector to store the merged result
+```
+
+---
+
+### Explanation of the Code
+
+1. **Initialization**:
+   - `R0` holds the address of `vector1`.
+   - `R1` holds the address of `vector2`.
+   - `R2` holds the address of `merged_vector`.
+   - `R3` and `R4` hold the sizes of `vector1` and `vector2`, respectively.
+   - `R5`, `R6`, and `R7` are used as indices for `vector1`, `vector2`, and `merged_vector`, respectively.
+
+2. **Merge Loop**:
+   - The loop compares the current elements of `vector1` and `vector2`.
+   - The smaller element is copied to `merged_vector`.
+   - The index of the vector from which the element was copied is incremented.
+
+3. **Copy Remaining Elements**:
+   - If one of the vectors is exhausted, the remaining elements of the other vector are copied to `merged_vector`.
+
+4. **End of Merge**:
+   - The program ends with an infinite loop (`B end_merge`).
+
+---
+
+### Example Input and Output
+
+**Input Vectors**:
+```
+vector1: [1, 3, 5, 7, 9]
+vector2: [2, 4, 6, 8, 10]
+```
+
+**Merged Vector**:
+```
+merged_vector: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+```
+
+---
+
+### Notes
+- This code assumes that both input vectors are already sorted.
+- The `merged_vector` must have enough space to hold all elements from both input vectors.
+- The program uses word-aligned memory accesses (`LSL #2` for word alignment).
+
+Let me know if you need further clarification or modifications! 😊

@@ -1,0 +1,9 @@
+../Core/Src/raycaster.c:71:21:fast_sin	16	static
+../Core/Src/raycaster.c:75:21:fast_cos	16	static
+../Core/Src/raycaster.c:83:9:Raycaster_GetMapTile	16	static
+../Core/Src/raycaster.c:97:15:Raycaster_CastSingleRay	88	static
+../Core/Src/raycaster.c:135:7:Raycaster_CastRay	32	static
+../Core/Src/raycaster.c:144:6:Raycaster_Render	64	static
+../Core/Src/raycaster.c:202:6:Raycaster_Update	40	static
+../Core/Src/raycaster.c:239:6:Raycaster_Init	16	static
+../Core/Src/raycaster.c:250:9:Raycaster_GetPlayer	4	static
