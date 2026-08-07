@@ -2,6 +2,8 @@
 
 two different approaches to understanding RISC-V architecture: python simulation + verilog hardware
 
+![GTKWave view of alu.vcd — ALU inputs/output signals from the Python/Amaranth simulator](images/gtkwave-alu-waveform.png)
+
 ## why this repo exists
 
 i got obsessed with understanding how CPUs actually work. not just reading about it — actually building them from scratch. so i did it twice: once in python (to understand the logic), then in verilog (to see it synthesize on real hardware).
