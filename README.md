@@ -24,7 +24,7 @@ A mobile-optimized calculator for solving systems of linear equations with compl
 
 ## 📱 Screenshots
 
-(Add screenshots here)
+![Complex Calc solving a 3×3 complex system, with live matrix determinant](images/app-screenshot.png)
 
 ## 🚀 Installation
 
