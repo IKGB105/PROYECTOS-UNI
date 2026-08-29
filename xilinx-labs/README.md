@@ -2,7 +2,7 @@
 
 Hands-on labs and projects for digital design in VHDL, targeting the Xilinx ISE / ISim workflow.
 
-![GTKWave view of Sumador2bits' 4-bit adder testbench, showing all 5 test vectors](../images/gtkwave-sumador4b-waveform.png)
+![GTKWave view of Sumador2bits' 4-bit adder testbench, showing all 5 test vectors](images/gtkwave-sumador4b-waveform.png)
 
 ## Main content
 - **EX1/**: core exercises (adders/subtractors)

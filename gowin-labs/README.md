@@ -2,7 +2,7 @@
 
 Hands-on labs and projects for digital design in VHDL, targeting the Gowin EDA workflow.
 
-![GTKWave view of P4's 8-bit multiplier testbench (3×2, 15×15, 128×2)](../images/gtkwave-multiplier-waveform.png)
+![GTKWave view of P4's 8-bit multiplier testbench (3×2, 15×15, 128×2)](images/gtkwave-multiplier-waveform.png)
 
 ## Main content
 - **Calcu/**: IEEE-754 floating-point calculator modules
