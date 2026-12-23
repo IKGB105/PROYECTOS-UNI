@@ -1,0 +1,13 @@
+NET "CLK" LOC = P126;
+
+NET "filas[0]" LOC = P43 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST | PULLDOWN;    # IO_L1P_3           	        Sch = GPIO-P18
+NET "filas[1]" LOC = P45 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST | PULLDOWN;    # IO_L2P_3	   		            Sch = GPIO-P17
+NET "filas[2]" LOC = P47 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST | PULLDOWN;    # IO_L36P_3          	        Sch = GPIO-P16
+NET "filas[3]" LOC = P50 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST | PULLDOWN;    # IO_L37P_3	   		            Sch = GPIO-P15
+
+NET "columnas[3]" LOC = P55 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST ;    # IO_L41P_GCLK27_3   	        Sch = GPIO-P14
+NET "columnas[2]" LOC = P74 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST ;    # IO_L42P_GCLK25_TRDY2_3        Sch = GPIO-P13
+NET "columnas[1]" LOC = P78 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST ;    # IO_L43P_GCLK23_3   	        Sch = GPIO-P12
+NET "columnas[0]" LOC = P80 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST ;    # IO_L44P_GCLK21_3   	        Sch = GPIO-P11
+
+NET "buzzer"   LOC = P102 | IOSTANDARD = LVCMOS33 | DRIVE = 8 | SLEW = FAST ;
