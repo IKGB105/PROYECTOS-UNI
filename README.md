@@ -14,4 +14,5 @@ My main portfolio projects (power electronics, motor drives, embedded) are on my
 | [CNC-UAA](CNC-UAA/) | University CNC machine: Arduino + GRBL, Universal Gcode Sender workflow, KiCad-to-G-code and SVG-to-G-code engraving script |
 | [Py-FFT-Upscaling](Py-FFT-Upscaling/) | FFT-based image upscaling tool with a Python GUI and PDF reports |
 | [transistor-designer-calculator](transistor-designer-calculator/) | Python tool to design and analyze transistor amplifier circuits |
+| [Complex-System-Solver](Complex-System-Solver/) | Android calculator for solving linear systems with real and imaginary components |
 | [Open6009](Open6009/) | NI USB-6009 DAQ on Linux: fork of [MatthewM140/Open6009](https://github.com/MatthewM140/Open6009) (MIT) with support for firmware 0x0140, a LabVIEW TCP bridge and setup helpers. See its own LICENSE |
