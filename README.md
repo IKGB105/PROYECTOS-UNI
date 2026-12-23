@@ -2,6 +2,8 @@
 
 University coursework and side projects from my Electronics Engineering degree at Universidad Autónoma de Aguascalientes (UAA), collected into one repository. Each folder used to be its own repository and was imported with its full commit history.
 
+My class notes (Obsidian vault, 2nd–7th semester) live in their own repository: [apuntes-ingenieria-electronica](https://github.com/IKGB105/apuntes-ingenieria-electronica).
+
 My main portfolio projects (power electronics, motor drives, embedded) are on my [GitHub profile](https://github.com/IKGB105) and [website](https://ikgb105.github.io/).
 
 | Folder | What it is |
