@@ -1,0 +1,2 @@
+@ECHO OFF
+"C:\Program Files (x86)\Atmel\AVR Tools\AvrAssembler2\avrasm2.exe" -S "C:\Users\Tostada105\Documents\ATMEL\BANDI\labels.tmp" -fI -W+ie -C V2E -o "C:\Users\Tostada105\Documents\ATMEL\BANDI\BANDI.hex" -d "C:\Users\Tostada105\Documents\ATMEL\BANDI\BANDI.obj" -e "C:\Users\Tostada105\Documents\ATMEL\BANDI\BANDI.eep" -m "C:\Users\Tostada105\Documents\ATMEL\BANDI\BANDI.map" "C:\Users\Tostada105\Documents\ATMEL\BANDI\BANDI.asm"

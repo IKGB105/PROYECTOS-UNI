@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RLC Subamortiguado - Interpolación Newton</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #e0e0e0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #252535;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #64b5f6;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #90caf9;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .canvas-wrapper {
+            background: #000;
+            border: 2px solid #444;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #000;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #2a2a3e;
+            border-radius: 6px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        label {
+            font-size: 13px;
+            color: #90caf9;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        input[type="number"], input[type="range"] {
+            padding: 10px;
+            font-size: 13px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background-color: #333;
+            color: #e0e0e0;
+            transition: all 0.3s;
+        }
+        
+        input[type="number"]:focus, input[type="range"]:focus {
+            border-color: #64b5f6;
+            background-color: #3a3a4a;
+            outline: none;
+            box-shadow: 0 0 8px rgba(100, 181, 246, 0.3);
+        }
+        
+        input[type="range"] {
+            cursor: pointer;
+            min-width: 100%;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #64b5f6 0%, #42a5f5 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #42a5f5 0%, #2196f3 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(100, 181, 246, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .info-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .info-card {
+            background: #2a2a3e;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 3px solid #64b5f6;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #90caf9;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            padding: 12px;
+            background: #2a2a3e;
+            border-radius: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        
+        .legend-color {
+            width: 24px;
+            height: 2px;
+            border-radius: 1px;
+        }
+        
+        .legend-point {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        
+        .debug-info {
+            background: #1a1a2e;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #90caf9;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+        }
+        
+        .mode-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #64b5f6;
+            color: #000;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Interpolación Polinomial de Newton</h1>
+        <p class="subtitle">Comparación de interpolación lineal vs Newton para circuito RLC subamortiguado</p>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #00FF00;"></div>
+                <span>Interpolación Lineal</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF00FF;"></div>
+                <span>Interpolación Newton</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF8800;"></div>
+                <span id="legendPoints">Puntos de Muestreo (8)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-point" style="background: #FF0000;"></div>
+                <span>Evaluación Actual</span>
+            </div>
+        </div>
+        
+        <div class="canvas-wrapper">
+            <canvas id="canvas" width="1000" height="500"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>Tiempo a evaluar (s)</label>
+                <input type="number" id="timeInput" value="0.001" step="0.00005" min="0.00005" max="0.01">
+                <input type="range" id="timeSlider" min="0.00005" max="0.01" step="0.00005" value="0.001">
+            </div>
+            
+            <div class="control-group">
+                <label>Puntos de muestreo Newton: <span id="pointsDisplay">19</span></label>
+                <input type="range" id="pointsSlider" min="5" max="25" step="1" value="19">
+            </div>
+            
+            <div class="control-group button-group" style="margin-top: auto;">
+                <button onclick="resetGraph()">↺ Reset</button>
+                <button onclick="toggleTestData()">⚙️ Test Data</button>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="info-card">
+                <div class="info-label">Interpolación Lineal</div>
+                <div class="info-value" id="linealValue">-</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Interpolación Newton</div>
+                <div class="info-value" id="newtonValue">-</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Diferencia Absoluta</div>
+                <div class="info-value" id="diffValue">-</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Modo Actual</div>
+                <div class="info-value"><span id="dataMode" style="color: #64b5f6;">RLC Real</span></div>
+            </div>
+        </div>
+        
+        <div class="debug-info" id="debug">
+            Esperando datos...
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // DATOS RLC REALES (100 puntos)
+        // ============================================
+        const t_puntos = [
+            0.000050000, 0.000053613, 0.000057488, 0.000061642, 0.000066097, 
+            0.000070874, 0.000075996, 0.000081488, 0.000087376, 0.000093691, 
+            0.000100462, 0.000107722, 0.000115506, 0.000123854, 0.000132804, 
+            0.000142402, 0.000152693, 0.000163727, 0.000175560, 0.000188247, 
+            0.000201851, 0.000216438, 0.000232079, 0.000248851, 0.000266835, 
+            0.000286118, 0.000306795, 0.000328967, 0.000352740, 0.000378232, 
+            0.000405565, 0.000434875, 0.000466302, 0.000500000, 0.000536134, 
+            0.000574878, 0.000616423, 0.000660971, 0.000708737, 0.000759956, 
+            0.000814875, 0.000873764, 0.000936909, 0.001004617, 0.001077217, 
+            0.001155065, 0.001238538, 0.001328044, 0.001424018, 0.001526928, 
+            0.001637275, 0.001755596, 0.001882468, 0.002018509, 0.002164381, 
+            0.002320794, 0.002488512, 0.002668350, 0.002861184, 0.003067954, 
+            0.003289666, 0.003527401, 0.003782317, 0.004055654, 0.004348745, 
+            0.004663017, 0.005000000, 0.005361336, 0.005748785, 0.006164234, 
+            0.006609706, 0.007087371, 0.007599555, 0.008148754, 0.008737642, 
+            0.009369087, 0.010046165, 0.010772173, 0.011550649, 0.012385382, 
+            0.013280439, 0.014240179, 0.015269278, 0.016372746, 0.017555959, 
+            0.018824679, 0.020185086, 0.021643806, 0.023207944, 0.024885118, 
+            0.026683496, 0.028611838, 0.030679536, 0.032896661, 0.035274012, 
+            0.037823166, 0.040556542, 0.043487450, 0.046630167, 0.050000000
+        ];
+
+        const v_puntos = [
+            0.006124553, 0.007031379, 0.008071605, 0.009264651, 0.010632717, 
+            0.012201171, 0.013998983, 0.016059225, 0.018419625, 0.021123201, 
+            0.024218969, 0.027762736, 0.031818000, 0.036456943, 0.041761546, 
+            0.047824824, 0.054752205, 0.062663037, 0.071692256, 0.081992207, 
+            0.093734626, 0.107112774, 0.122343737, 0.139670857, 0.159366286, 
+            0.181733635, 0.207110659, 0.235871927, 0.268431381, 0.305244677, 
+            0.346811171, 0.393675349, 0.446427490, 0.505703278, 0.572182019, 
+            0.646583076, 0.729660025, 0.822192018, 0.924971719, 1.038789147, 
+            1.164410714, 1.302552730, 1.453848681, 1.618809696, 1.797777836, 
+            1.990872128, 2.197927819, 2.418429977, 2.651443531, 2.895543032, 
+            3.148746888, 3.408462515, 3.671450689, 3.933819206, 4.191057410, 
+            4.438123962, 4.669599681, 4.879914826, 5.063655057, 5.215941793, 
+            5.332870500, 5.411974769, 5.452666241, 5.456583153, 5.427767918, 
+            5.372592736, 5.299368310, 5.217610018, 5.136999845, 5.066164955, 
+            5.011478359, 4.976145860, 4.959842534, 4.959073367, 4.968252368, 
+            4.981259932, 4.993032783, 5.000671491, 5.003695094, 5.003413781, 
+            5.001785038, 5.000344778, 4.999701475, 4.999692197, 4.999889262, 
+            5.000014125, 5.000029882, 5.000008272, 4.999997391, 4.999998275, 
+            5.000000106, 5.000000188, 4.999999988, 4.999999987, 5.000000002, 
+            5.000000000, 5.000000000, 5.000000000, 5.000000000, 5.000000000
+        ];
+
+        // ============================================
+        // CLASE DE INTERPOLACIÓN NEWTON
+        // ============================================
+        class NewtonInterpolator {
+            constructor(t_vals, y_vals, numPoints = 8) {
+                this.all_t = t_vals;
+                this.all_y = y_vals;
+                this.original_n = t_vals.length;
+                
+                // Subsampling uniforme
+                const step = Math.max(1, Math.floor(t_vals.length / numPoints));
+                this.t_values = [];
+                this.y_values = [];
+                
+                for (let i = 0; i < t_vals.length; i += step) {
+                    this.t_values.push(t_vals[i]);
+                    this.y_values.push(y_vals[i]);
+                }
+                
+                // Asegurar último punto
+                if (this.t_values[this.t_values.length - 1] !== t_vals[t_vals.length - 1]) {
+                    this.t_values.push(t_vals[t_vals.length - 1]);
+                    this.y_values.push(y_vals[y_vals.length - 1]);
+                }
+                
+                this.n = this.t_values.length;
+                this.divided_diff = this.calculateDividedDifferences();
+            }
+
+            calculateDividedDifferences() {
+                const n = this.n;
+                const dd = Array(n * n).fill(0);
+                
+                // Primera columna: valores originales
+                for (let i = 0; i < n; i++) {
+                    dd[i * n + 0] = this.y_values[i];
+                }
+                
+                // Columnas siguientes: diferencias divididas
+                for (let j = 1; j < n; j++) {
+                    for (let i = 0; i < n - j; i++) {
+                        const numerator = dd[(i + 1) * n + (j - 1)] - dd[i * n + (j - 1)];
+                        const denominator = this.t_values[i + j] - this.t_values[i];
+                        dd[i * n + j] = numerator / denominator;
+                    }
+                }
+                
+                return dd;
+            }
+
+            evaluate(t) {
+                if (t < this.t_values[0] || t > this.t_values[this.n - 1]) {
+                    return null;
+                }
+
+                // Polinomio de Newton: suma de productos con coeficientes en la diagonal
+                let result = this.divided_diff[0 * this.n + 0];
+                let prod = 1.0;
+                
+                for (let i = 1; i < this.n; i++) {
+                    prod *= (t - this.t_values[i - 1]);
+                    result += this.divided_diff[i * this.n + i] * prod;
+                }
+                
+                return result;
+            }
+
+            getSamplingPoints() {
+                return { t: this.t_values, y: this.y_values };
+            }
+        }
+
+        // ============================================
+        // VARIABLES GLOBALES
+        // ============================================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const timeInput = document.getElementById('timeInput');
+        const timeSlider = document.getElementById('timeSlider');
+
+        let currentData = { t: t_puntos, v: v_puntos, name: 'RLC' };
+        let useTestData = false;
+        let newtonInterp = new NewtonInterpolator(currentData.t, currentData.v, 19);
+
+        // Datos de prueba
+        const testData = {
+            t: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+            v: [1.0, 1.33, 1.66, 2.09, 2.62, 3.25, 3.98, 4.81, 5.74, 6.77, 7.9]
+        };
+        testData.v = testData.t.map(x => 0.5 * x * x + 0.3 * x + 1.0);
+
+        // ============================================
+        // FUNCIONES AUXILIARES
+        // ============================================
+        function toggleTestData() {
+            useTestData = !useTestData;
+            if (useTestData) {
+                currentData = { t: testData.t, v: testData.v, name: 'TEST: f(x)=0.5x²+0.3x+1' };
+                timeInput.min = '0';
+                timeInput.max = '1';
+                timeInput.step = '0.01';
+                timeSlider.min = '0';
+                timeSlider.max = '1';
+                timeSlider.step = '0.01';
+                timeInput.value = '0.5';
+                timeSlider.value = '0.5';
+                document.getElementById('dataMode').textContent = 'TEST DATA';
+                newtonInterp = new NewtonInterpolator(currentData.t, currentData.v, 11);
+            } else {
+                currentData = { t: t_puntos, v: v_puntos, name: 'RLC' };
+                timeInput.min = '0.00005';
+                timeInput.max = '0.05';
+                timeInput.step = '0.00005';
+                timeSlider.min = '0.00005';
+                timeSlider.max = '0.05';
+                timeSlider.step = '0.00005';
+                timeInput.value = '0.001';
+                timeSlider.value = '0.001';
+                document.getElementById('dataMode').textContent = 'RLC Real';
+                newtonInterp = new NewtonInterpolator(currentData.t, currentData.v, 19);
+            }
+            drawGraph();
+        }
+
+        function interpolateLinear(t) {
+            const pts = currentData.t;
+            const vals = currentData.v;
+            
+            if (t <= pts[0]) return vals[0];
+            if (t >= pts[pts.length - 1]) return vals[vals.length - 1];
+
+            for (let i = 0; i < pts.length - 1; i++) {
+                if (t >= pts[i] && t <= pts[i + 1]) {
+                    const t0 = pts[i];
+                    const t1 = pts[i + 1];
+                    const v0 = vals[i];
+                    const v1 = vals[i + 1];
+                    const alpha = (t - t0) / (t1 - t0);
+                    return v0 + alpha * (v1 - v0);
+                }
+            }
+            return vals[vals.length - 1];
+        }
+
+        // ============================================
+        // RENDERIZADO PRINCIPAL
+        // ============================================
+        function drawGraph() {
+            const padding = 60;
+            const graphWidth = canvas.width - 2 * padding;
+            const graphHeight = canvas.height - 2 * padding;
+
+            const tMin = currentData.t[0];
+            // Limitar a 10ms para RLC, o usar todo el rango para test data
+            const tMax = useTestData ? currentData.t[currentData.t.length - 1] : 0.01;
+            const vMin = 0;
+            const vMax = useTestData ? 10 : 5.5;
+
+            // Limpiar canvas
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar rejilla
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (graphHeight / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.stroke();
+            }
+
+            for (let i = 0; i <= 10; i++) {
+                const x = padding + (graphWidth / 10) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, padding);
+                ctx.lineTo(x, canvas.height - padding);
+                ctx.stroke();
+            }
+
+            // Dibujar ejes
+            ctx.strokeStyle = '#666666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+
+            // Etiquetas Y
+            ctx.fillStyle = '#999999';
+            ctx.font = '12px Segoe UI';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                const y = padding + (graphHeight / 5) * i;
+                const voltage = vMax - (i / 5) * vMax;
+                ctx.fillText(voltage.toFixed(2), padding - 15, y + 4);
+            }
+
+            // Etiquetas X
+            ctx.textAlign = 'center';
+            for (let i = 0; i <= 10; i++) {
+                const x = padding + (graphWidth / 10) * i;
+                const time = tMin + (i / 10) * (tMax - tMin);
+                ctx.fillText((time * 1000).toFixed(2) + 'ms', x, canvas.height - padding + 25);
+            }
+
+            // Títulos de ejes
+            ctx.fillStyle = '#cccccc';
+            ctx.font = 'bold 14px Segoe UI';
+            ctx.textAlign = 'left';
+            ctx.fillText('V (Voltios)', 10, padding - 10);
+            ctx.textAlign = 'center';
+            ctx.fillText('Tiempo (ms)', canvas.width / 2, canvas.height - 5);
+
+            // ====== DIBUJAR INTERPOLACIÓN LINEAL (VERDE) ======
+            ctx.strokeStyle = '#00FF00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let firstLineal = true;
+            for (let px = 0; px < graphWidth; px++) {
+                const t = tMin + (px / graphWidth) * (tMax - tMin);
+                const v = interpolateLinear(t);
+                const x = padding + px;
+                const y = canvas.height - padding - ((v - vMin) / (vMax - vMin)) * graphHeight;
+                
+                if (firstLineal) {
+                    ctx.moveTo(x, y);
+                    firstLineal = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+
+            // ====== DIBUJAR INTERPOLACIÓN NEWTON (MAGENTA) ======
+            ctx.strokeStyle = '#FF00FF';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let firstNewton = true;
+            for (let px = 0; px < graphWidth; px++) {
+                const t = tMin + (px / graphWidth) * (tMax - tMin);
+                const v = newtonInterp.evaluate(t);
+                
+                if (v !== null) {
+                    const clampedV = Math.max(vMin, Math.min(vMax, v));
+                    const x = padding + px;
+                    const y = canvas.height - padding - ((clampedV - vMin) / (vMax - vMin)) * graphHeight;
+                    
+                    if (firstNewton) {
+                        ctx.moveTo(x, y);
+                        firstNewton = false;
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+            }
+            ctx.stroke();
+
+            // ====== DIBUJAR PUNTOS DE MUESTREO (NARANJA) ======
+            const samplingPts = newtonInterp.getSamplingPoints();
+            ctx.fillStyle = '#FF8800';
+            for (let i = 0; i < samplingPts.t.length; i++) {
+                const px = ((samplingPts.t[i] - tMin) / (tMax - tMin)) * graphWidth;
+                const py = ((samplingPts.y[i] - vMin) / (vMax - vMin)) * graphHeight;
+                const x = padding + px;
+                const y = canvas.height - padding - py;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+
+            // ====== DIBUJAR PUNTO DE EVALUACIÓN (ROJO) ======
+            const timeValue = parseFloat(timeInput.value);
+            if (timeValue >= tMin && timeValue <= tMax) {
+                const vEvalLineal = interpolateLinear(timeValue);
+                const vEvalNewton = newtonInterp.evaluate(timeValue);
+                
+                const px = ((timeValue - tMin) / (tMax - tMin)) * graphWidth;
+                const py = ((vEvalLineal - vMin) / (vMax - vMin)) * graphHeight;
+                
+                const x = padding + px;
+                const y = canvas.height - padding - py;
+
+                // Punto rojo
+                ctx.fillStyle = '#FF0000';
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Etiqueta con valores
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 12px Segoe UI';
+                ctx.textAlign = 'left';
+                const labelX = x + 15;
+                const labelY = y - 10;
+                
+                ctx.fillText(`t: ${(timeValue * 1000).toFixed(2)}ms`, labelX, labelY);
+                ctx.fillText(`Newton: ${vEvalNewton !== null ? vEvalNewton.toFixed(3) : 'N/A'}V`, labelX, labelY + 15);
+                ctx.fillText(`Lineal: ${vEvalLineal.toFixed(3)}V`, labelX, labelY + 30);
+
+                // Líneas de referencia
+                ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(x, canvas.height - padding);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+
+                // Actualizar información
+                const diff = vEvalNewton !== null ? Math.abs(vEvalLineal - vEvalNewton) : 0;
+                document.getElementById('linealValue').textContent = vEvalLineal.toFixed(6) + ' V';
+                document.getElementById('newtonValue').textContent = vEvalNewton !== null ? vEvalNewton.toFixed(6) + ' V' : 'N/A';
+                document.getElementById('diffValue').textContent = diff.toExponential(2) + ' V';
+                
+                const debugText = `
+Tiempo evaluado: ${timeValue.toFixed(6)} s<br>
+Polinomio Newton: grado ${newtonInterp.n - 1} (${newtonInterp.n} puntos de ${newtonInterp.original_n})<br>
+Rango Newton: [${newtonInterp.t_values[0].toFixed(6)} s, ${newtonInterp.t_values[newtonInterp.n-1].toFixed(6)} s]<br>
+Error absoluto: ${diff.toExponential(2)} V (${(diff / vEvalLineal * 100).toFixed(4)}%)`;
+                document.getElementById('debug').innerHTML = debugText;
+            }
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        function updateFromInput() {
+            timeSlider.value = timeInput.value;
+            drawGraph();
+        }
+
+        function updateFromSlider() {
+            timeInput.value = timeSlider.value;
+            drawGraph();
+        }
+
+        function resetGraph() {
+            if (useTestData) {
+                timeInput.value = '0.5';
+                timeSlider.value = '0.5';
+            } else {
+                timeInput.value = '0.001';
+                timeSlider.value = '0.001';
+            }
+            drawGraph();
+        }
+
+        timeInput.addEventListener('change', updateFromInput);
+        timeInput.addEventListener('input', updateFromInput);
+        timeSlider.addEventListener('input', updateFromSlider);
+        
+        document.getElementById('pointsSlider').addEventListener('input', function(e) {
+            const points = parseInt(e.target.value);
+            document.getElementById('pointsDisplay').textContent = points;
+            document.getElementById('legendPoints').textContent = `Puntos de Muestreo (${points})`;
+            newtonInterp = new NewtonInterpolator(currentData.t, currentData.v, points);
+            drawGraph();
+        });
+
+        // Redibuja al cambiar tamaño
+        window.addEventListener('resize', drawGraph);
+
+        // Dibujar inicial
+        drawGraph();
+    </script>
+</body>
+</html>

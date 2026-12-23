@@ -1,0 +1,6 @@
+{
+    "makefile.configureOnOpen": true,
+    "chat.tools.terminal.autoApprove": {
+        "st-info": true
+    }
+}

@@ -1,0 +1,6 @@
+../Core/Src/uart_input.c:25:6:UART_Input_Init	1
+../Core/Src/uart_input.c:29:14:UART_Input_GetCommand	16
+../Core/Src/uart_input.c:92:16:UART_Input_GetGraphicCommand	3
+../Core/Src/uart_input.c:104:9:UART_Input_GetMode	1
+../Core/Src/uart_input.c:108:6:UART_Input_ProcessChar	29
+../Core/Src/uart_input.c:241:6:UART_ProcessByte	1

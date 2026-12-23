@@ -1,0 +1,170 @@
+<html>
+<body>
+<pre>
+<h1>µVision Build Log</h1>
+<h2>Tool Versions:</h2>
+IDE-Version: µVision V5.43.1.0
+Copyright (C) 2025 ARM Ltd and ARM Germany GmbH. All rights reserved.
+License Information: i k, UAA, LIC=----
+ 
+Tool Versions:
+Toolchain:       MDK-Lite  Version: 5.43.0.0
+Toolchain Path:  C:\Users\tostada105\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin
+C Compiler:      ArmClang.exe V6.24
+Assembler:       Armasm.exe V6.24
+Linker/Locator:  ArmLink.exe V6.24
+Library Manager: ArmAr.exe V6.24
+Hex Converter:   FromElf.exe V6.24
+CPU DLL:         SARMCM3.DLL V5.43.0.0
+Dialog DLL:      DCM.DLL V1.17.5.0
+Target DLL:      STLink\ST-LINKIII-KEIL_SWO.dll V3.3.1.0
+Dialog DLL:      TCM.DLL V1.56.6.0
+ 
+<h2>Project:</h2>
+Z:\Parcial #3\PruebaHall\PBHall.uvprojx
+Project File Date:  11/26/2025
+
+<h2>Output:</h2>
+*** Using Compiler 'V6.24', folder: 'C:\Users\tostada105\AppData\Local\Keil_v5\ARM\ARMCLANG\Bin'
+Build target 'Target_1'
+pn532_stm32f1.c(60): error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+   60 |     printf("%s\r\n", log);
+      |     ^
+pn532_stm32f1.c(60): note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+pn532_stm32f1.c(94): error: use of undeclared identifier 'hspi1'
+   94 |     HAL_SPI_TransmitReceive(&hspi1, data, data, count, _SPI_TIMEOUT);
+      |                              ^
+pn532_stm32f1.c(166): error: call to undeclared function 'HAL_I2C_Master_Receive'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  166 |     HAL_I2C_Master_Receive(&hi2c1, _I2C_ADDRESS, data, count, _I2C_TIMEOUT);
+      |     ^
+pn532_stm32f1.c(166): error: use of undeclared identifier 'hi2c1'
+  166 |     HAL_I2C_Master_Receive(&hi2c1, _I2C_ADDRESS, data, count, _I2C_TIMEOUT);
+      |                             ^
+pn532_stm32f1.c(170): error: call to undeclared function 'HAL_I2C_Master_Transmit'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  170 |     HAL_I2C_Master_Transmit(&hi2c1, _I2C_ADDRESS, data, count, _I2C_TIMEOUT);
+      |     ^
+pn532_stm32f1.c(170): error: use of undeclared identifier 'hi2c1'
+  170 |     HAL_I2C_Master_Transmit(&hi2c1, _I2C_ADDRESS, data, count, _I2C_TIMEOUT);
+      |                              ^
+6 errors generated.
+compiling pn532_stm32f1.c...
+main.c(45): error: unknown type name 'I2C_HandleTypeDef'
+   45 | I2C_HandleTypeDef hi2c1;
+      | ^
+main.c(104): error: call to undeclared library function 'printf' with type 'int (const char *, ...)'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  104 |   printf("Hello!\r\n");
+      |   ^
+main.c(104): note: include the header <stdio.h> or explicitly provide a declaration for 'printf'
+main.c(191): error: use of undeclared identifier 'I2C_DUTYCYCLE_2'
+  191 |   hi2c1.Init.DutyCycle = I2C_DUTYCYCLE_2;
+      |                          ^
+main.c(193): error: use of undeclared identifier 'I2C_ADDRESSINGMODE_7BIT'
+  193 |   hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+      |                               ^
+main.c(194): error: use of undeclared identifier 'I2C_DUALADDRESS_DISABLE'
+  194 |   hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+      |                                ^
+main.c(196): error: use of undeclared identifier 'I2C_GENERALCALL_DISABLE'
+  196 |   hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+      |                                ^
+main.c(197): error: use of undeclared identifier 'I2C_NOSTRETCH_DISABLE'
+  197 |   hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+      |                              ^
+main.c(198): error: call to undeclared function 'HAL_I2C_Init'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  198 |   if (HAL_I2C_Init(&hi2c1) != HAL_OK)
+      |       ^
+8 errors generated.
+compiling main.c...
+".\Objects\PBHall.axf" - 14 Error(s), 0 Warning(s).
+
+<h2>Software Packages used:</h2>
+
+Package Vendor: ARM
+                https://www.keil.com/pack/ARM.CMSIS.6.2.0.pack
+                ARM::CMSIS@6.2.0
+                CMSIS (Common Microcontroller Software Interface Standard)
+   * Component: CORE Version: 6.1.1
+
+Package Vendor: Keil
+                https://www.keil.com/pack/Keil.STM32F4xx_DFP.2.17.1.pack
+                Keil::STM32F4xx_DFP@2.17.1
+                STMicroelectronics STM32F4 Series Device Support, Drivers and Examples
+   * Component: STM32Cube Framework Version: 1.0.0
+   * Component: Classic Version: 1.8.1
+   * Component: Common Version: 1.8.1
+   * Component: Cortex Version: 1.8.1
+   * Component: DMA Version: 1.8.1
+   * Component: GPIO Version: 1.8.1
+   * Component: PWR Version: 1.8.1
+   * Component: RCC Version: 1.8.1
+   * Component: SPI Version: 1.8.1
+   * Component: UART Version: 1.8.1
+   * Component: USART Version: 1.8.1
+   * Component: Startup Version: 2.6.3
+
+<h2>Collection of Component include folders:</h2>
+  ./RTE/Device/STM32F446RETx
+  ./RTE/_Target_1
+  C:/Users/tostada105/AppData/Local/Arm/Packs/ARM/CMSIS/6.2.0/CMSIS/Core/Include
+  C:/Users/tostada105/AppData/Local/Arm/Packs/Keil/STM32F4xx_DFP/2.17.1/Drivers/CMSIS/Device/ST/STM32F4xx/Include
+  C:/Users/tostada105/AppData/Local/Arm/Packs/Keil/STM32F4xx_DFP/2.17.1/Drivers/STM32F4xx_HAL_Driver/Inc
+
+<h2>Collection of Component Files used:</h2>
+
+   * Component: ARM::CMSIS:CORE@6.1.1
+
+   * Component: Device:STM32Cube Framework(API)@1.0.0
+
+   * Component: Keil::Device:STM32Cube Framework:Classic@1.8.1
+      Include file:  MDK/Templates/Inc/stm32f4xx_hal_conf.h
+      Source file:   MDK/Templates/Src/main.c
+      Include file:  CMSIS/Driver/Config/RTE_Device.h
+      Include file:  MDK/Templates_LL/Inc/main.h
+      Include file:  MDK/Templates/Inc/stm32f4xx_it.h
+      Source file:   MDK/Templates/Src/stm32f4xx_it.c
+      Include file:  MDK/Templates/Inc/main.h
+      Source file:   MDK/Templates/Src/stm32f4xx_hal_msp.c
+      Source file:   MDK/Templates_LL/Src/main.c
+
+   * Component: Keil::Device:STM32Cube HAL:Common@1.8.1
+      Include file:  Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c
+
+   * Component: Keil::Device:STM32Cube HAL:Cortex@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c
+
+   * Component: Keil::Device:STM32Cube HAL:DMA@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c
+
+   * Component: Keil::Device:STM32Cube HAL:GPIO@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c
+
+   * Component: Keil::Device:STM32Cube HAL:PWR@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c
+
+   * Component: Keil::Device:STM32Cube HAL:RCC@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c
+
+   * Component: Keil::Device:STM32Cube HAL:SPI@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_spi.c
+
+   * Component: Keil::Device:STM32Cube HAL:UART@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c
+
+   * Component: Keil::Device:STM32Cube HAL:USART@1.8.1
+      Source file:   Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_usart.c
+
+   * Component: Keil::Device:Startup@2.6.3
+      Source file:   MDK/Device/Source/ARM/STM32F4xx_OTP.s
+      Source file:   Drivers/CMSIS/Device/ST/STM32F4xx/Source/Templates/arm/startup_stm32f446xx.s
+      Source file:   MDK/Device/Source/ARM/STM32F446xx_OPT.s
+      Include file:  Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h
+      Source file:   Drivers/CMSIS/Device/ST/STM32F4xx/Source/Templates/system_stm32f4xx.c
+Target not created.
+Build Time Elapsed:  00:00:02
+</pre>
+</body>
+</html>

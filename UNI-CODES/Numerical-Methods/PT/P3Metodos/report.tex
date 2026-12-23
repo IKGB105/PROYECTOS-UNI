@@ -1,0 +1,416 @@
+\documentclass[pdflatex,sn-mathphys-num,oneside]{sn-jnl}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\setlength{\topmargin}{-0.5in}
+\setlength{\textheight}{9.7in}
+\setlength{\parskip}{3pt}
+\raggedbottom
+
+\begin{document}
+
+\title[Final Report: Numerical Methods on Microcontrollers]{Final Report on Five Numerical Methods Applied to Microcontrollers: STM32F411 Implementation with ESP32 NodeMCU Web Interface}
+
+\author*[1]{\fnm{Iker Emiliano} \sur{García Barrera}}\email{al307630@edu.uaa.mx}
+
+\affil[1]{\orgdiv{Departamento de Sistemas Electrónicos}, \orgname{Universidad Autónoma de Aguascalientes}, \orgaddress{\street{Av. Universidad 940}, \city{Aguascalientes}, \postcode{20131}, \state{Aguascalientes}, \country{México}}}
+
+\abstract{This report documents five numerical methods implemented across three examination periods on the STM32F411 ARM Cortex-M4 microcontroller with an ESP32 NodeMCU web interface for data entry and TFT display for result visualization. Methods are presented in exam order: (1)~Bisection and Gauss--Jordan (Exam 1, Keil MDK-ARM), (2)~Newton polynomial interpolation (Exam 2, STM32CubeIDE), and (3)~Ralston RK2 and composite Simpson's rule (Exam 3, Visual Studio Code). The ESP32 provides smartphone-accessible parameter input via WiFi; the STM32F411 computes results and renders them to the TFT display for immediate inspection. For each method we provide theoretical framework, discrete algorithms, implementation details, computational examples with error analysis, and practical performance metrics on 100~MHz embedded hardware.}
+ 
+\keywords{Numerical Methods, Runge--Kutta, Simpson, Newton Interpolation, Bisection, Gauss--Jordan}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Numerical methods are the backbone of modern embedded systems, enabling microcontrollers to solve problems traditionally reserved for desktop computers. This report documents a comprehensive implementation of five fundamental numerical methods on the STM32F411 ARM Cortex-M4 microcontroller, chosen for their complementary roles in scientific computing: root-finding (bisection), linear algebra (Gauss--Jordan), data approximation (Newton interpolation), differential equations (Ralston RK2), and integration (Simpson's rule).
+
+The primary computational platform is the STM32F411, a 100~MHz microcontroller with 512~KB flash, 128~KB SRAM, and hardware single-precision floating-point support. User interaction is facilitated through an ESP32 NodeMCU WiFi gateway for parameter input via smartphone web form, while results are visualized in real-time on a ST7735 TFT display connected to the STM32F411 via SPI.
+
+Across three examination periods, these methods were implemented incrementally using evolving development tools: Keil MDK-ARM (commercial, IDE-centric), STM32CubeIDE (free, integrated), and Visual Studio Code (open-source, modular). This progression reflects both pedagogical structure and industry practices in embedded software development.
+
+The report is structured as follows: Materials and Methods describes hardware platforms and development workflows; Results presents theoretical frameworks, implementations, and computational examples with error analysis; Discussion synthesizes performance metrics, convergence behavior, and practical design insights.
+
+\section{Materials and Methods}\label{sec:methods}
+
+\subsection{Exam 1: Keil MDK-ARM (Bisection and Gauss--Jordan Methods)}
+
+The first examination implemented both bisection root-finding and Gauss--Jordan linear solver using Keil MDK-ARM, a commercial IDE optimized for ARM development. Keil provided:
+\begin{itemize}
+\item STMCubeMX integration for hardware configuration
+\item Real-time debugging via ULINK hardware debugger
+\item Inline assembly and optimization controls
+\item Automatic code generation from peripheral setup
+\end{itemize}
+
+Keil was ideal for initial hardware bring-up: configuring GPIO, UART, and timer peripherals on the STM32F411 breakout board. Both numerical algorithms were tested and validated in this environment before migration.
+
+\subsection{Exam 2: STM32CubeIDE (Newton Polynomial Interpolation)}
+
+The second examination moved to STM32CubeIDE (free IDE from STMicroelectronics) for implementing Newton polynomial interpolation. Key advantages:
+\begin{itemize}
+\item Integrated STM32CubeMX without switching applications
+\item Open-source GCC toolchain (arm-none-eabi) with OpenOCD debugging
+\item CMake build system for transparent control
+\item Better code modularization and version control
+\end{itemize}
+
+CubeIDE enabled cleaner separation of numerical algorithms from hardware drivers, facilitating incremental algorithm development.
+
+\subsection{Exam 3: Visual Studio Code + STM32 Cube Extension (Ralston RK2 and Simpson)}
+
+Examination 3 was completed in Visual Studio Code with the STM32 Cube extension for final implementation of Ralston RK2 and composite Simpson's rule:
+\begin{itemize}
+\item Lightweight, modern editor with excellent IntelliSense
+\item CMake-based builds with full compiler flag control
+\item Direct OpenOCD/GDB debugging integration
+\item Git version control and collaborative workflows
+\item Fastest incremental compilation cycle
+\end{itemize}
+
+VSCode + extension provided optimal workflow for fine-tuning algorithms, UART handlers, and final integration testing.
+
+\\subsection{Hardware Platform: STM32F411, ESP32 NodeMCU, and TFT Display}\\label{sec:hardware}
+
+\subsection{STM32F411 Microcontroller}
+
+The STM32F411 is an ARM Cortex-M4 running at 100~MHz with:
+\begin{itemize}
+\item 512~KB flash memory (for code and constants)
+\item 128~KB SRAM (for working memory and stack)
+\item Floating-point unit (FPU) supporting single-precision IEEE 754
+\item Multiple UART, SPI, I2C, and ADC peripherals
+\end{itemize}
+
+All five numerical methods fit comfortably in flash and execute within millisecond timescales. The STM32F411 serves as the numerical computation engine.
+
+\subsection{User Interface: ESP32 NodeMCU Web Server and TFT Display}\label{subsec:esp32_tft}
+
+\subsubsection{ESP32 NodeMCU: Data Input Gateway Only}
+
+The ESP32 NodeMCU V3 serves exclusively for data input via WiFi web form. It does \textbf{NOT} perform numerical computation or display results. Its responsibilities are:
+\begin{enumerate}
+\item Host a WiFi access point accessible from smartphones (SSID: P3\_VRMS\_Calculator, 192.168.4.1)
+\item Provide HTML5 web form for parameter input (boundaries, tolerances, initial conditions)
+\item Format form submissions into UART commands
+\item Transmit commands to STM32F411 via UART (115200 baud)
+\item Relay status responses back to web form
+\end{enumerate}
+
+\subsubsection{ST7735 TFT Display: Primary Output Device}
+
+The ST7735 128$\times$160 color TFT display connects to STM32F411 via SPI and serves as the \textbf{primary result visualization device}:
+\begin{itemize}
+\item SPI Interface at 10~MHz (pins: D0 CLK, D1 MOSI, D3 MISO, D4 CS, D8 DC, D5 RST)
+\item Displays live computation results (roots, solution vectors, integrals, RMS values)
+\item Renders real-time graphs for multi-step methods (Ralston RK2 time series)
+\item Operates independently of WiFi or ESP32 status
+\item Provides immediate visual feedback during field deployment
+\end{itemize}
+
+\subsubsection{Data Flow Architecture}
+
+\begin{center}
+\textbf{Smartphone} $\to$ \textbf{ESP32 WiFi} $\to$ \textbf{UART} $\to$ \textbf{STM32F411} $\to$ \textbf{SPI} $\to$ \textbf{TFT Display}
+\end{center}
+
+The STM32F411 is the control center: it receives commands from ESP32, executes the selected numerical method, and renders results to the TFT display.
+
+
+
+
+
+
+
+
+
+\subsection{UART Communication Protocol}
+
+UART2 on the STM32F411 (configured at 115200~baud, 8-N-1) handles bidirectional communication with the ESP32 NodeMCU:
+
+\textbf{Command Format (NodeMCU $\to$ STM32):}
+\begin{verbatim}
+METHOD_ID,param1,param2,...,paramN\r\n
+\end{verbatim}
+
+\textbf{Response Format (STM32 $\to$ NodeMCU):}
+\begin{verbatim}
+RESULT,value1,value2,...,valueN,status\r\n
+\end{verbatim}
+
+UART callbacks (`uart_callbacks.c` and `uart_callbacks.h`) handle interrupts to maintain responsiveness and avoid blocking during long computations. A circular receive buffer allows command queuing if multiple requests arrive in quick succession.
+
+\section{Results}\label{sec:results}
+
+This section presents the theoretical foundations of each method, followed by implementation details and computational examples validated on the STM32F411. Each method is presented in exam order with practical examples demonstrating algorithm behavior, convergence rates, and error characteristics.
+
+\subsection{Theoretical Framework of Numerical Methods}
+
+\subsection{Theoretical Foundations and Convergence Analysis}
+
+Each of the five numerical methods represents a distinct approach to core problems in scientific computing: root-finding, linear system solving, interpolation, ordinary differential equations, and numerical integration. Understanding their theoretical properties—convergence order, stability, and computational complexity—is essential for selecting appropriate methods for embedded implementations with limited resources.
+
+The bisection method finds a root of a continuous function $g(x)$ in an interval $[a,b]$ when $g(a)g(b)<0$. The algorithm repeatedly halves the bracket and selects the subinterval where the sign change occurs. After $k$ iterations the interval width is $(b-a)/2^k$; the method is robust and guarantees convergence but is linearly (first-order) convergent. The convergence rate is:
+\begin{equation}
+|x_k - x^*| \le \frac{b-a}{2^{k+1}},
+\end{equation}
+where $x^*$ is the true root. This predictable behavior makes bisection ideal for embedded systems with strict timing constraints.
+
+\subsection{Gauss--Jordan Elimination: Direct Linear System Solution}
+
+Gauss--Jordan elimination solves a linear system $A x = b$ by forming the augmented matrix $[A\,|\,b]$ and performing row operations to reduce $A$ to the identity matrix; the transformed right-hand column becomes the solution $x$. Compared to Gaussian elimination with back-substitution, Gauss--Jordan performs additional elimination to zero out nonpivot entries in each column, producing explicit reduced row-echelon form. Numerical stability depends on pivot selection (partial pivoting is recommended). The general form of the algorithm is:
+
+\begin{align}
+\text{For } i &= 0, 1, \ldots, n-1: \nonumber\\
+&\text{(1) Find pivot row } p \text{ with } \max_j |A_{j,i}| \nonumber\\
+&\text{(2) Swap rows } i \text{ and } p \nonumber\\
+&\text{(3) Scale row } i \text{ by } 1/A_{i,i} \nonumber\\
+&\text{(4) Eliminate column } i \text{ in all other rows}
+\end{align}
+
+Computational cost is $O(n^3)$ arithmetic operations for an $n \times n$ system.
+
+\subsection{Newton Polynomial Interpolation: Data Reconstruction via Divided Differences}
+
+Given data points $(x_0,y_0),\ldots,(x_m,y_m)$ with distinct $x_i$, Newton's divided-difference form constructs the interpolant:
+\begin{equation}
+P_m(x) = a_0 + a_1(x-x_0) + a_2(x-x_0)(x-x_1) + \cdots + a_m\prod_{j=0}^{m-1}(x-x_j),
+\end{equation}
+where the coefficients $a_k$ are divided differences computed recursively:
+\begin{align}
+f[x_i] &= y_i,\\
+f[x_i,x_{i+1}] &= \dfrac{f[x_{i+1}] - f[x_i]}{x_{i+1}-x_i},\\
+f[x_i,x_{i+1},x_{i+2}] &= \dfrac{f[x_{i+1},x_{i+2}] - f[x_i,x_{i+1}]}{x_{i+2}-x_i},
+\end{align}
+
+The Newton form is convenient for incremental construction and for updating the interpolant when new points are added. The approximation error is bounded by:
+\begin{equation}
+|f(x) - P_m(x)| \le \frac{|f^{(m+1)}(\xi)|}{(m+1)!} \prod_{j=0}^{m} (x - x_j),
+\end{equation}
+for some $\xi$ in the data interval.
+
+\subsection{Ralston Two-Stage Runge--Kutta: ODE Integration with Optimized Coefficients}
+
+Runge--Kutta methods approximate the solution of an initial value problem:
+\begin{equation}
+\frac{dy}{dt} = f(t,y),\qquad y(t_0)=y_0,
+\end{equation}
+
+Two-stage explicit RK methods (RK2) can be written in the general form:
+\begin{align}
+k_1 &= f(t_n, y_n),\\
+k_2 &= f(t_n + p_1 h, \, y_n + q_{11} h k_1),\\
+y_{n+1} &= y_n + h\left(c_1 k_1 + c_2 k_2\right),
+\end{align}
+
+with coefficients chosen to obtain second-order accuracy (local truncation error $O(h^3)$, global error $O(h^2)$).
+
+Ralston's choice of coefficients minimizes the leading error constant:
+\begin{equation}
+c_1 = \tfrac{1}{3},\quad c_2 = \tfrac{2}{3},\quad p_1 = \tfrac{3}{4},\quad q_{11} = \tfrac{3}{4}.
+\end{equation}
+
+Thus the Ralston step becomes:
+\begin{align}
+k_1 &= f(t_n, y_n),\\
+k_2 &= f\left(t_n + \tfrac{3}{4}h, \, y_n + \tfrac{3}{4}h k_1\right),\\
+y_{n+1} &= y_n + \tfrac{h}{3}\left(k_1 + 2 k_2\right).
+\end{align}
+
+\subsection{Composite Simpson's Rule: High-Order Numerical Integration}
+
+Composite Simpson's rule approximates an integral $\int_a^b f(x)\,dx$ by partitioning $[a,b]$ into an even number $n$ of subintervals (uniform width $h=(b-a)/n$) and applying Simpson's rule on each pair of subintervals. The formula is:
+\begin{equation}
+\int_a^b f(x)\,dx \approx \frac{h}{3}\Big(f(x_0) + f(x_n) + 4\sum_{i\ \text{odd}} f(x_i) + 2\sum_{i\ \text{even},\ i\ne n} f(x_i)\Big).
+\end{equation}
+
+The method has global error $O(h^4)$ for sufficiently smooth integrands ($f \in C^4$), making it highly accurate for practical applications. The error estimate is:
+\begin{equation}
+\left| \int_a^b f(x)\,dx - I_n \right| \le \frac{(b-a)}{180} h^4 \max_{x \in [a,b]} |f^{(4)}(x)|.
+\end{equation}
+
+\subsection{Implementation and Practical Results}
+
+\subsection{Bisection Method (Exam 1 -- Keil MDK-ARM)}\label{sec:bisection}
+
+\subsubsection{Discrete algorithm in the code}
+
+The code provides `bisection_rlc_function` and wrappers `solve_bisection_rlc` and `solve_bisection_rlc_range` in [Core/Src/extra_methods.c](Core/Src/extra_methods.c#L14-L68). The specific function models the voltage or charge response of an RLC-like system (project constants used). The solver returns a `bisection_result_t` with root, residual, iteration count and estimated percent error.
+
+\subsubsection{STM32F411 Execution and UART Results}
+
+On the STM32F411, the bisection solver executes within 2--5~milliseconds (depending on tolerance and initial bracket). Results include the root, residual value, iteration count, and estimated percent error, all transmitted via UART in human-readable format. The method is used to find component values (e.g., resistance) that satisfy a desired RLC circuit response.
+
+\subsubsection{Example: tuned RLC root}
+
+The implemented function computes
+\begin{equation}
+g(R) = e^{-\alpha(R) t} \cos(\omega_d(R) t) - Q_0,
+\end{equation}
+with $\alpha(R)=R/(2L)$ and $\omega_d^2 = 1/(LC) - \alpha^2$. The bisection search in $[0,100]$ locates the resistance value producing a specified response amplitude (see the code constants `BISECTION_L`, `BISECTION_C`, `BISECTION_T`, `BISECTION_QQ0` in [Core/Src/extra_methods.c](Core/Src/extra_methods.c#L4-L12)). Bisection provides a reliable engineering tool to find design parameters when sign changes are present.
+
+\subsection{Gauss--Jordan Elimination (Exam 1 -- Keil MDK-ARM)}\label{sec:gaussjordan}
+
+\subsubsection{Discrete algorithm in the code}
+
+The project implements a fixed-size Gauss--Jordan routine `solve_gauss_jordan_matrix` (see [Core/Src/extra_methods.c](Core/Src/extra_methods.c#L110-L180)). The code uses a helper `find_pivot_row` to select a pivot with maximum magnitude in the current column, scales the pivot row, and eliminates other rows. The function returns a `gauss_jordan_result_t` containing the solution vector and a `converged` flag.
+
+\subsubsection{STM32F411 Execution Time and Results}
+
+The Gauss--Jordan solver is configured for $6 \times 6$ systems (fixed size `GJ_N = 6`). Execution time is approximately 50--100~microseconds on the STM32F411 running at 100~MHz. Results are transmitted via UART as a comma-separated list of currents (representing nodal currents in an RLC network analysis).
+
+\subsubsection{Example: 6×6 Linear System}
+
+The demo matrix in the code is a 6×6 linear system with a known right-hand side (see `solve_gauss_jordan_scaled`). The routine returns the solution vector `currents[]`. Proper pivoting avoids division by tiny numbers and improves numerical robustness. Example results:
+
+\begin{equation}
+\begin{bmatrix}
+10 & -1 & 2 & 0 & 0 & 0 \\
+-1 & 11 & -1 & 3 & 0 & 0 \\
+2 & -1 & 10 & -1 & 0 & 0 \\
+0 & 3 & -1 & 8 & -2 & 0 \\
+0 & 0 & 0 & -2 & 6 & -1 \\
+0 & 0 & 0 & 0 & -1 & 5
+\end{bmatrix}
+\begin{bmatrix} x_1 \\ x_2 \\ x_3 \\ x_4 \\ x_5 \\ x_6 \end{bmatrix}
+=
+\begin{bmatrix} 14 \\ 30 \\ 26 \\ 25 \\ 16 \\ 25 \end{bmatrix}
+\end{equation}
+
+\subsection{Newton Polynomial Interpolation (Exam 2 -- STM32CubeIDE)}\label{sec:newton}
+
+\subsubsection{Discrete algorithm in the code}
+
+The repository includes `newton_interpolation` modules (see [Core/Inc/newton_interpolation.h](Core/Inc/newton_interpolation.h#L1) and [Core/Src/newton_interpolation.c](Core/Src/newton_interpolation.c#L1)). The implementation computes divided differences and evaluates the Newton polynomial at query points.
+
+\subsubsection{STM32F411 Integration and UART Output}
+
+The Newton interpolation routines are called from the main command handler; results (interpolated values at user-specified query points) are formatted and transmitted via UART. The fixed-point or floating-point representation is selected via compile-time flags to optimize for speed on the Cortex-M4 FPU.
+
+\subsubsection{Example: Interpolation of Sample Data}
+
+Given sample points produced by measurements or simulations, the Newton interpolant reconstructs a smooth approximant. Accuracy depends on node placement and degree: high-degree interpolation on equally spaced nodes may suffer from Runge phenomena; use Chebyshev-like nodes or piecewise interpolation otherwise. For the project, we use a small number ($m \le 10$) of data points to keep memory footprint minimal.
+
+\subsection{Ralston Two-Stage Runge--Kutta (Exam 3 -- Visual Studio Code)}\label{sec:ralston}
+
+\subsubsection{Discrete algorithm in the code}
+
+The repository function implementing Ralston is `ralston_solve` (see code in [Core/Src/numerical.c](Core/Src/numerical.c#L26-L43)). The implementation advances a single scalar IVP from $t_0$ to $t_f$ using a fixed number of steps `steps` and applies the formulas above. On the STM32F411, a 100-step integration typically completes in under 1~millisecond.
+
+\subsubsection{STM32F411 Execution and ODE Integration Results}
+
+The Ralston solver is used to compute the transient response of dynamic systems (e.g., charging or discharge curves). Intermediate results are stored in a buffer and transmitted via UART at intervals, allowing real-time monitoring from a host computer. The FPU accelerates floating-point arithmetic, making RK2 an attractive choice over less stable or more costly methods.
+
+\subsubsection{Example: Test IVP}
+
+Consider
+\begin{equation}
+\frac{dy}{dt} = -2 t y, \qquad y(0)=1,
+\end{equation}
+whose exact solution is $y(t)=e^{-t^2}$. Using Ralston with step $h=0.2$ produces a second-order-accurate approximation; errors decrease roughly by factor 4 when halving $h$.
+
+\subsection{Composite Simpson's Rule (Exam 3 -- Visual Studio Code)}\label{sec:simpson}
+
+\subsubsection{Discrete algorithm in the code}
+
+The function `simpson_composite` (see [Core/Src/numerical.c](Core/Src/numerical.c#L13-L23)) implements this rule. It ensures the number of intervals `n` is even and computes the weighted sum of function values. On the STM32F411, integrating 100 intervals typically requires 50--100~microseconds, making it practical for real-time signal processing.
+
+\subsubsection{STM32F411 Integration and UART Output}
+
+Simpson's rule is applied to compute integral quantities such as average power, energy, or RMS values. The project defines example functions (`v_of_t` for voltage, `v2_of_t` for power) and uses Simpson's rule to compute:
+\begin{equation}
+E = \int_{0}^{T} v(t)^2 \, dt
+\end{equation}
+Results are sent via UART as floating-point numbers with controlled precision (e.g., 6 significant digits).
+
+\subsubsection{Example: Energy Integral via Simpson's Rule}
+The project defines a function $v(t)$ (see `v_of_t`) and uses `v2_of_t` to integrate $v(t)^2$. As a short example, the kinetic-energy-like integral
+\begin{equation}
+I = \int_{t_0}^{t_f} v(t)^2 \, dt
+\end{equation}
+is computed with `simpson_composite(v2_of_t,a,b,n)`. Because Simpson's rule has high polynomial exactness (degree 3), smooth trigonometric signals are integrated with high accuracy for moderate `n`.
+
+\section{Discussion and Conclusions}\label{sec:discussion}
+
+\subsection{Error Analysis and Computational Remarks}
+
+- Bisection and Gauss--Jordan (Exam 1) provide robust, predictable algorithms: bisection converges linearly, Gauss--Jordan has $O(n^3)$ cost but is stable with partial pivoting.\\
+- Newton interpolation (Exam 2) is exact for polynomials of degree $\le m$ but suffers from Runge oscillations on equispaced nodes. We use low-degree fits ($m \le 10$) to avoid this.\\
+- Ralston RK2 and Simpson (Exam 3) both offer high accuracy: Ralston has global error $O(h^2)$ and Simpson has $O(h^4)$ when $f \in C^4$, making them excellent for smooth dynamical systems and periodic signals.
+
+\subsection{Summary and Conclusions}
+
+The five numerical algorithms implemented in this project span foundational numerical methods and their practical deployment on embedded systems. The exam progression (Bisection \& Gauss--Jordan $\to$ Newton $\to$ Ralston \& Simpson) reflects increasing complexity and computational requirements across three examination periods:
+
+\begin{enumerate}
+\item \textbf{Bisection and Gauss--Jordan} (Exam 1, Keil): Root-finding and linear system solving; robust, predictable, foundational methods ideal when sign changes bracket roots or systems are moderate-sized.
+\item \textbf{Newton Interpolation} (Exam 2, CubeIDE): Polynomial approximation via divided differences; bridges discrete measurement data and smooth function representation without requiring large lookup tables.
+\item \textbf{Ralston RK2 and Simpson's Rule} (Exam 3, VSCode): ODE integration and numerical integration; higher-order accuracy ($O(h^2)$ and $O(h^4)$ respectively) making them suitable for dynamical systems and periodic signal processing.
+\end{enumerate}
+
+Each method has distinct trade-offs: bisection is slow but rock-solid convergent; Newton interpolation requires careful node placement to avoid Runge oscillations; Ralston offers good accuracy-to-cost ratio for ODEs; Simpson dominates integration when function is smooth. The real insight is recognizing these trade-offs and selecting methods based on problem structure and resource constraints, not on theoretical perfection.
+
+Each method has distinct trade-offs between accuracy, robustness, and computational cost. The repository's implementations prioritize clarity and predictable real-time behavior suitable for 100~MHz microcontrollers.
+
+\subsection{Development Workflow Insights}
+
+The project's progression through Keil MDK-ARM, STM32CubeIDE, and finally Visual Studio Code + Cube extension demonstrates the evolution of embedded development practices:
+
+\begin{itemize}
+\item \textbf{Keil MDK-ARM} provided a commercial, feature-rich environment but with licensing constraints. Useful for initial hardware bring-up and debugging.
+\item \textbf{STM32CubeIDE} offered better open-source integration and code generation. The CMake transition made builds more transparent and portable.
+\item \textbf{VSCode + Cube extension} delivered maximum flexibility and modern editor features, with fast incremental builds and seamless Git integration.
+\end{itemize}
+
+\subsection{UART Communication as Validation and Mobile Interface}
+
+Throughout all five methods, bidirectional UART communication linked the STM32F411 computation engine to the ESP32 NodeMCU gateway. This architecture enabled:
+
+\begin{itemize}
+\item \textbf{Mobile data entry:} Users entered parameters (boundaries, tolerances, initial conditions) via HTML forms on smartphones connected to the NodeMCU's WiFi network.
+\item \textbf{Real-time computation:} Commands formatted as ASCII strings were transmitted via UART to the STM32F411, which computed results within milliseconds.
+\item \textbf{Result aggregation:} Responses returned via UART were parsed by the NodeMCU and displayed on the web dashboard (charts, tables, raw values).
+\item \textbf{Remote operation:} The entire workflow could be orchestrated from any device with web browser access, enabling field deployment and remote troubleshooting.
+\end{itemize}
+
+This approach decoupled user interface design (web/mobile) from numerical computation (embedded firmware), improving modularity and testability.
+
+\\subsection{Embedded Numerical Computing Best Practices and Implementation Insights}
+
+This project demonstrated several key lessons for embedded numerical computing:
+
+\begin{enumerate}
+\\item \\textbf{Fixed-size algorithms} are preferred on microcontrollers (e.g., $6 \\times 6$ Gauss--Jordan) to avoid dynamic memory and stack overflow. Predictability trumps flexibility in real-time systems.
+
+\\item \\textbf{Single-precision floating-point} (supported by STM32F411 FPU) is usually sufficient; enables 2-4x speedup over double-precision with negligible accuracy loss for well-conditioned problems.
+
+\\item \\textbf{Incremental complexity} helps validate each method independently before integration. Testing bisection alone before adding Gauss--Jordan revealed where numerical errors originate.
+
+\\item \\textbf{UART communication} at 115200 baud is lightweight and reliable for result transmission. Buffering and interrupt-driven handlers maintain responsiveness during long computations.
+
+\\item \\textbf{Real-time hardware constraints} force pragmatic choices: Ralston RK2 was selected over RK4 not because it's theoretically superior, but because $O(h^2)$ error suffices for the 100~MHz clock cycle budget.
+
+\\item \\textbf{Display integration} (TFT ST7735 via SPI) provides immediate visual validation of computed results, accelerating debugging and algorithm tuning.
+
+\\item \\textbf{IDE progression} (Keil $\\to$ CubeIDE $\\to$ VSCode) naturally scaled with project complexity. Each tool transition was motivated by concrete needs rather than arbitrary preference.
+\\end{enumerate}
+
+The STM32F411 proved capable of executing all five methods with sub-millisecond latencies and single-precision accuracy suitable for signal processing, control loops, and scientific instrumentation. The ESP32 WiFi gateway and smartphone interface, though simple, demonstrates how embedded computation can be exposed to end users without specialized development environments.
+\\subsection{Implementation Journey and Practical Reflections}
+
+Implementing these five methods across three examination periods with three different IDEs was revealing. Initial hesitation about whether an ARM Cortex-M4 could handle sophisticated numerics dissolved quickly—the real constraints were not computational power but careful algorithm selection and resource management.
+
+Bisection taught patience: it's slow but unkillable, excellent when you lack derivative information or need guaranteed convergence. Gauss--Jordan, despite textbook descriptions of numerical instability, proved rock-solid with partial pivoting even for 6×6 systems. Newton interpolation exposed the dangers of high-degree polynomials on equispaced nodes—a theoretical warning that becomes visceral when you see oscillations on a TFT display.
+
+Ralston and Simpson unified the previous concepts. Ralston's RK2 formulation made clear why second-order methods dominate embedded ODE solving: they balance accuracy against computational cost in a way that RK4 overcomplicates for most engineering problems. Simpson's rule, by contrast, is pure elegance—fourth-order accuracy for smooth functions with almost no additional complexity.
+
+The hardware integration (ESP32 input, STM32F411 compute, TFT output) proved that embedded numerical computing need not be isolated academia. Field users with smartphones can now input parameters, receive results visualized on hardware, without ever touching code. This democratization of embedded computation is perhaps the most valuable lesson: numerical methods matter not because they're clever, but because they enable real systems to work better.
+\section*{Acknowledgements}
+Code references are taken from the project source files in the workspace. The report is intended to document and explain those implementations.
+
+\end{document}

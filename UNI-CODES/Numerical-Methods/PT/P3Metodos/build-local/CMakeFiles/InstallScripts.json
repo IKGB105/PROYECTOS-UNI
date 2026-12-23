@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/tostada105/Proyects/Escuela/Metodos Numericos/PT/P3Metodos/build-local/cmake_install.cmake",
+		"/home/tostada105/Proyects/Escuela/Metodos Numericos/PT/P3Metodos/build-local/cmake/stm32cubemx/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

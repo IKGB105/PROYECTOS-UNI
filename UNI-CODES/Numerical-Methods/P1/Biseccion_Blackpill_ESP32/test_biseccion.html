@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Test Bisección RLC — PC Demo</title>
+    <script src='https://cdn.jsdelivr.net/npm/chart.js'></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2em; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+        .demo-banner {
+            background: #fff3cd; color: #856404;
+            padding: 10px 20px; text-align: center;
+            font-weight: 600; border-bottom: 2px solid #ffc107;
+        }
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        .card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus { outline: none; border-color: #667eea; }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-sim {
+            background: linear-gradient(135deg, #28a745 0%, #20863a 100%);
+            color: white;
+        }
+        .btn-sim:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.4);
+        }
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .status-idle       { background: #e7f3ff; color: #0066cc; }
+        .status-calculating{ background: #fff3cd; color: #856404; }
+        .status-complete   { background: #d4edda; color: #155724; }
+        .status-error      { background: #f8d7da; color: #721c24; }
+        .result-box {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+        .result-box h3 { color: #667eea; margin-bottom: 10px; }
+        .result-value { font-size: 2em; font-weight: bold; color: #333; margin: 10px 0; }
+        .iteration-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .iteration-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        .chart-container { position: relative; height: 300px; margin-top: 20px; }
+        .validation-panel {
+            background: #f0f4ff;
+            border: 1px solid #c5cae9;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-top: 12px;
+            font-size: 0.85em;
+            line-height: 2.0;
+        }
+        @media (max-width: 768px) {
+            .content { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class='container'>
+        <div class='header'>
+            <h1>⚡ Bisección RLC</h1>
+            <p>Checador de raíces — Modo Demo PC (sin STM32)</p>
+        </div>
+        <div class='demo-banner'>
+            🖥️ MODO DEMO — La simulación JS corre localmente. El botón "SIMULAR EN JS" ejecuta bisección directamente en el navegador.
+        </div>
+
+        <div class='content'>
+            <!-- Columna Izquierda: Formulario -->
+            <div>
+                <div class='card'>
+                    <h2>📊 Parámetros del Circuito</h2>
+                    <div class='form-group'>
+                        <label>Inductancia L (Henry)</label>
+                        <input type='number' id='L' step='any' value='0.001'>
+                    </div>
+                    <div class='form-group'>
+                        <label>Capacitancia C (Farad)</label>
+                        <input type='number' id='C' step='any' value='0.000001'>
+                    </div>
+                    <div class='form-row'>
+                        <div class='form-group'>
+                            <label>Intervalo a (Ω)</label>
+                            <input type='number' id='a' step='any' value='0'>
+                        </div>
+                        <div class='form-group'>
+                            <label>Intervalo b (Ω)</label>
+                            <input type='number' id='b' step='any' value='100'>
+                        </div>
+                    </div>
+                    <div class='form-group'>
+                        <label>Cifras significativas (n) &nbsp;<small style='color:#888;font-weight:normal;'>εs = 0.5×10^(2-n) %</small></label>
+                        <input type='number' id='cifras' min='1' max='8' value='4'>
+                    </div>
+                    <div class='form-row'>
+                        <div class='form-group'>
+                            <label>Carga inicial q₀ (C)</label>
+                            <input type='number' id='qq0' step='any' value='0.5'>
+                        </div>
+                        <div class='form-group'>
+                            <label>Tiempo t (s)</label>
+                            <input type='number' id='t' step='any' value='0.00002'>
+                        </div>
+                    </div>
+
+                    <div id='validPanel' class='validation-panel' style='display:none;'>
+                        <strong>📐 Verificación del intervalo</strong>
+                        <div id='validContent' style='margin-top:4px;'></div>
+                    </div>
+
+                    <button class='btn btn-sim' onclick='simularJS()'>
+                        🧮 SIMULAR EN JS (sin STM32)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Resultados -->
+            <div>
+                <div class='card'>
+                    <div id='statusBox' class='status status-idle'>⏳ Esperando cálculo...</div>
+                    <div id='results' style='display:none;'>
+                        <div class='result-box'>
+                            <h3>✅ Resistencia Crítica</h3>
+                            <div class='result-value' id='resultR'>-- Ω</div>
+                            <p>Iteraciones: <strong id='resultIter'>--</strong> &nbsp;|&nbsp; n = <strong id='resultCifras'>--</strong></p>
+                            <p>R teórica = 2√(L/C) = <strong id='resultTheory'>--</strong> Ω</p>
+                            <p style='font-size:0.85em;color:#888;margin-top:6px;'>
+                                Calculado con: L=<strong id='resultL'>--</strong> H &nbsp; C=<strong id='resultC'>--</strong> F<br>
+                                q₀=<strong id='resultQQ0'>--</strong> C &nbsp; t=<strong id='resultT'>--</strong> s
+                            </p>
+                        </div>
+                        <h2>📈 Convergencia</h2>
+                        <div class='chart-container'>
+                            <canvas id='chartCanvas'></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class='card' style='margin-top:20px;'>
+                    <h2>🔄 Iteraciones</h2>
+                    <div class='iteration-list' id='iterations'></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+        let iterationData = [];
+
+        // ===== f(R) — réplica exacta del STM32 (Keil MicroLib: sqrt<0 → 0) =====
+        function evaluarF(R, L, C, qq0, t) {
+            const alpha  = R / (2.0 * L);
+            const disc   = 1.0 / (L * C) - alpha * alpha;
+            const omegad = disc > 0 ? Math.sqrt(disc) : 0.0;
+            return Math.exp(-alpha * t) * Math.cos(omegad * t) - qq0;
+        }
+
+        // ===== Validación en tiempo real =====
+        function actualizarValidacion() {
+            const L   = parseFloat(document.getElementById('L').value);
+            const C   = parseFloat(document.getElementById('C').value);
+            const a   = parseFloat(document.getElementById('a').value);
+            const b   = parseFloat(document.getElementById('b').value);
+            const qq0 = parseFloat(document.getElementById('qq0').value);
+            const t   = parseFloat(document.getElementById('t').value);
+            const panel = document.getElementById('validPanel');
+            if(isNaN(L)||isNaN(C)||isNaN(a)||isNaN(b)||isNaN(qq0)||isNaN(t)||L<=0||C<=0||t<=0) {
+                panel.style.display = 'none'; return;
+            }
+            const Rcrit = 2.0 * Math.sqrt(L / C);
+            const Rroot = (2.0 * L / t) * Math.log(1.0 / qq0);
+            const fa = evaluarF(a, L, C, qq0, t);
+            const fb = evaluarF(b, L, C, qq0, t);
+            const valido = fa * fb < 0;
+
+            let html = `R<sub>cr</sub>=2√(L/C)=<b>${Rcrit.toFixed(4)} Ω</b> &nbsp;|&nbsp; R̂≈<b>${Rroot.toFixed(4)} Ω</b><br>`;
+            const cA = fa >= 0 ? '#2d6a4f' : '#c0392b';
+            const cB = fb <= 0 ? '#2d6a4f' : '#c0392b';
+            html += `<span style='color:${cA}'>f(${a}) = ${fa.toFixed(6)} ${fa>=0?'(+)':'(-)'}</span>&nbsp;&nbsp;`;
+            html += `<span style='color:${cB}'>f(${b}) = ${fb.toFixed(6)} ${fb<=0?'(-)':'(+)'}</span><br>`;
+            if(valido) {
+                html += `<b style='color:#155724'>✅ Intervalo válido — hay cambio de signo</b>`;
+            } else {
+                html += `<b style='color:#721c24'>❌ NO válido — mismo signo, bisección fallará</b><br>`;
+                const bSug = Math.ceil(Rroot * 1.5 / 10) * 10;
+                html += `💡 Sugerencia: <button onclick="document.getElementById('b').value=${bSug};actualizarValidacion();" style="padding:2px 10px;border-radius:4px;border:1px solid #667eea;background:#eef;cursor:pointer">usar b = ${bSug} Ω</button>`;
+            }
+            document.getElementById('validContent').innerHTML = html;
+            panel.style.display = 'block';
+        }
+
+        // ===== Bisección en JS — misma lógica que el STM32 =====
+        function simularJS() {
+            const L     = parseFloat(document.getElementById('L').value);
+            const C     = parseFloat(document.getElementById('C').value);
+            const a0    = parseFloat(document.getElementById('a').value);
+            const b0    = parseFloat(document.getElementById('b').value);
+            const qq0   = parseFloat(document.getElementById('qq0').value);
+            const t     = parseFloat(document.getElementById('t').value);
+            const n     = parseInt(document.getElementById('cifras').value) || 4;
+
+            actualizarValidacion();
+            const fa0 = evaluarF(a0, L, C, qq0, t);
+            const fb0 = evaluarF(b0, L, C, qq0, t);
+            if(fa0 * fb0 >= 0) {
+                updateStatus('❌ Intervalo no válido. Revisa el panel de verificación.', 'error');
+                return;
+            }
+
+            // Limpiar
+            iterationData = [];
+            document.getElementById('iterations').innerHTML = '';
+            document.getElementById('results').style.display = 'none';
+            if(chart) { try { chart.destroy(); } catch(e) {} chart = null; }
+            updateStatus('⚙️ Calculando...', 'calculating');
+
+            const es = 0.5 * Math.pow(10, 2 - n);  // criterio εs %
+            const MAX_ITER = 100;
+            let a = a0, b = b0;
+            let c_prev = a;
+            let iterList = [];
+            let convergio = false;
+
+            for(let i = 1; i <= MAX_ITER; i++) {
+                const c  = (a + b) / 2.0;
+                const fc = evaluarF(c, L, C, qq0, t);
+                const fa = evaluarF(a, L, C, qq0, t);
+                let ea = 0;
+                if(i > 1) ea = Math.abs((c - c_prev) / c) * 100.0;
+
+                iterList.push({ iter: i, a, b, c, fc, ea });
+                iterationData.push({ x: i, y: c });
+                c_prev = c;
+
+                if(i > 1 && ea < es) { convergio = true; break; }
+                if(fa * fc < 0) b = c; else a = c;
+            }
+
+            // Mostrar iteraciones
+            const container = document.getElementById('iterations');
+            iterList.forEach(function(d) {
+                const div = document.createElement('div');
+                div.className = 'iteration-item';
+                div.textContent = `Iter ${d.iter}: c=${d.c.toFixed(8)} Ω  f(c)=${d.fc.toExponential(4)}  Ea=${d.ea.toFixed(6)}%`;
+                container.appendChild(div);
+            });
+
+            const last = iterList[iterList.length - 1];
+            const Rcrit = 2.0 * Math.sqrt(L / C);
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('resultR').textContent = last.c.toFixed(8) + ' Ω';
+            document.getElementById('resultIter').textContent = last.iter;
+            document.getElementById('resultCifras').textContent = n;
+            document.getElementById('resultTheory').textContent = Rcrit.toFixed(8);
+            document.getElementById('resultL').textContent = L.toExponential(4);
+            document.getElementById('resultC').textContent = C.toExponential(4);
+            document.getElementById('resultQQ0').textContent = qq0;
+            document.getElementById('resultT').textContent = t.toExponential(4);
+
+            updateStatus(convergio
+                ? `✅ Convergió en ${last.iter} iter (Ea=${last.ea.toFixed(4)}%)`
+                : `⚠️ Máx iteraciones (${last.iter}), Ea=${last.ea.toFixed(4)}%`,
+                convergio ? 'complete' : 'calculating');
+
+            // Gráfica
+            try { initChart(); } catch(e) { console.warn('Chart.js no disponible', e); }
+        }
+
+        function updateStatus(msg, type) {
+            const box = document.getElementById('statusBox');
+            box.textContent = msg;
+            box.className = 'status status-' + type;
+        }
+
+        function initChart() {
+            if(typeof Chart === 'undefined') return;
+            const ctx = document.getElementById('chartCanvas').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'c (Ω)',
+                        data: iterationData,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102,126,234,0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'Iteración' } },
+                        y: { title: { display: true, text: 'R (Ω)' } }
+                    }
+                }
+            });
+        }
+
+        // Validación en tiempo real
+        ['L','C','a','b','qq0','t'].forEach(function(id) {
+            document.getElementById(id).addEventListener('input', actualizarValidacion);
+        });
+        actualizarValidacion();
+    </script>
+</body>
+</html>

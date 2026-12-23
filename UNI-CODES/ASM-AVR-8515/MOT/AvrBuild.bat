@@ -1,0 +1,2 @@
+@ECHO OFF
+"C:\Program Files (x86)\Atmel\AVR Tools\AvrAssembler2\avrasm2.exe" -S "Z:\home\tostada105\proyects\Ensartador\MOT\labels.tmp" -fI -W+ie -C V2E -o "Z:\home\tostada105\proyects\Ensartador\MOT\MOT.hex" -d "Z:\home\tostada105\proyects\Ensartador\MOT\MOT.obj" -e "Z:\home\tostada105\proyects\Ensartador\MOT\MOT.eep" -m "Z:\home\tostada105\proyects\Ensartador\MOT\MOT.map" "Z:\home\tostada105\proyects\Ensartador\MOT\MOT.asm"

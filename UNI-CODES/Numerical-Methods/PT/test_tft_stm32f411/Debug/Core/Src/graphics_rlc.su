@@ -1,0 +1,10 @@
+../Core/Src/graphics_rlc.c:27:13:MapToScreen	48	static
+../Core/Src/graphics_rlc.c:58:13:DrawSmallDigit	184	static
+../Core/Src/graphics_rlc.c:126:13:DrawSmallDigit180	184	static
+../Core/Src/graphics_rlc.c:195:13:DrawSmallValueWithEquals180	40	static
+../Core/Src/graphics_rlc.c:225:6:Graphics_RLC_Init	16	static
+../Core/Src/graphics_rlc.c:233:6:Graphics_RLC_SetSamplingPoints	32	static
+../Core/Src/graphics_rlc.c:249:14:LinearInterpolate	40	static
+../Core/Src/graphics_rlc.c:272:6:Graphics_DrawLine	48	static
+../Core/Src/graphics_rlc.c:296:6:Graphics_DrawPoint	24	static
+../Core/Src/graphics_rlc.c:303:6:Graphics_RLC_Render	240	static

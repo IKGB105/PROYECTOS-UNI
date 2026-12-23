@@ -1,0 +1,8 @@
+../Core/Inc/tft_driver.h:102:24:RGB565_COLOR	1
+../Core/Src/tft_test.c:10:6:test_init_screen	3
+../Core/Src/tft_test.c:39:6:test_colors	8
+../Core/Src/tft_test.c:68:6:test_lines	2
+../Core/Src/tft_test.c:94:6:test_rectangles	2
+../Core/Src/tft_test.c:116:6:test_circles	2
+../Core/Src/tft_test.c:138:6:test_pattern	2
+../Core/Src/tft_test.c:171:6:test_animation	4

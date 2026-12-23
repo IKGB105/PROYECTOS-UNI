@@ -1,0 +1,15 @@
+../Core/Src/st7735.c:20:13:ST7735_SPI_Write	1
+../Core/Src/st7735.c:27:13:ST7735_SPI_WriteBuffer	1
+../Core/Src/st7735.c:38:6:ST7735_Reset	1
+../Core/Src/st7735.c:50:6:ST7735_Backlight	2
+../Core/Src/st7735.c:61:6:ST7735_Init	1
+../Core/Src/st7735.c:99:6:ST7735_WriteCmd	1
+../Core/Src/st7735.c:109:6:ST7735_WriteData	1
+../Core/Src/st7735.c:119:6:ST7735_WriteData16	1
+../Core/Src/st7735.c:127:6:ST7735_SetWindow	1
+../Core/Src/st7735.c:145:6:ST7735_FillScreen	2
+../Core/Src/st7735.c:163:6:ST7735_DrawColumn	3
+../Core/Src/st7735.c:188:14:ST7735_FramebufferCreate	3
+../Core/Src/st7735.c:209:6:ST7735_FramebufferDestroy	3
+../Core/Src/st7735.c:220:6:ST7735_FramebufferFlush	4
+../Core/Src/st7735.c:239:6:ST7735_DrawPixel	5

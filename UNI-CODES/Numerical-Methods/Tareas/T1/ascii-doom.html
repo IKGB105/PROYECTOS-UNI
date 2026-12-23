@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII DOOM</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            color: #0f0;
+        }
+        
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        #screen {
+            background: #000;
+            padding: 10px;
+            border: 2px solid #0f0;
+            line-height: 1;
+            font-size: 8px;
+            letter-spacing: 1px;
+            white-space: pre;
+            font-weight: bold;
+        }
+        
+        #minimap {
+            background: #000;
+            padding: 10px;
+            border: 2px solid #0f0;
+            line-height: 1;
+            font-size: 10px;
+            white-space: pre;
+            margin-top: 10px;
+        }
+        
+        #info {
+            color: #0f0;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        #controls {
+            color: #0a0;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 12px;
+            max-width: 600px;
+        }
+        
+        .title {
+            color: #0f0;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="title">╔═══ ASCII DOOM ═══╗</div>
+    <div id="game-container">
+        <pre id="screen"></pre>
+        <pre id="minimap"></pre>
+        <div id="info">FPS: <span id="fps">0</span> | Posición: <span id="pos"></span> | Ángulo: <span id="angle"></span>°</div>
+        <div id="controls">
+            <strong>CONTROLES:</strong><br>
+            W/A/S/D - Mover | ← → - Rotar | SHIFT - Correr<br>
+            Click en pantalla para capturar mouse y rotar con mouse
+        </div>
+    </div>
+
+    <script>
+        const screen = document.getElementById('screen');
+        const minimap = document.getElementById('minimap');
+        const fpsDisplay = document.getElementById('fps');
+        const posDisplay = document.getElementById('pos');
+        const angleDisplay = document.getElementById('angle');
+        
+        // Configuración
+        const SCREEN_WIDTH = 120;
+        const SCREEN_HEIGHT = 40;
+        const FOV = Math.PI / 3; // 60 grados
+        const MAX_DEPTH = 20;
+        const MOVE_SPEED = 0.05;
+        const RUN_SPEED = 0.1;
+        const ROTATION_SPEED = 0.05;
+        
+        // Caracteres para renderizar según distancia
+        const SHADE_CHARS = ['█', '▓', '▒', '░', '·', ' '];
+        
+        // Mapa (1 = pared, 0 = espacio vacío)
+        const MAP = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,1,1,1,0,0,0,0,1,1,1,0,0,1],
+            [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+            [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+            [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+            [1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,1],
+            [1,0,0,1,1,1,0,0,0,0,1,1,1,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        ];
+        
+        const MAP_HEIGHT = MAP.length;
+        const MAP_WIDTH = MAP[0].length;
+        
+        // Player
+        let player = {
+            x: 2.5,
+            y: 2.5,
+            angle: 0,
+            speed: MOVE_SPEED
+        };
+        
+        // Input
+        const keys = {};
+        let mouseMovementX = 0;
+        let isPointerLocked = false;
+        
+        // Eventos de teclado
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === 'Shift') player.speed = RUN_SPEED;
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+            if (e.key === 'Shift') player.speed = MOVE_SPEED;
+        });
+        
+        // Mouse controls
+        screen.addEventListener('click', () => {
+            screen.requestPointerLock();
+        });
+        
+        document.addEventListener('pointerlockchange', () => {
+            isPointerLocked = document.pointerLockElement === screen;
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (isPointerLocked) {
+                mouseMovementX = e.movementX * 0.002;
+            }
+        });
+        
+        // Raycasting
+        function castRay(angle) {
+            let rayX = player.x;
+            let rayY = player.y;
+            
+            const rayDirX = Math.cos(angle);
+            const rayDirY = Math.sin(angle);
+            
+            let distance = 0;
+            const step = 0.02;
+            
+            while (distance < MAX_DEPTH) {
+                rayX += rayDirX * step;
+                rayY += rayDirY * step;
+                distance += step;
+                
+                const mapX = Math.floor(rayX);
+                const mapY = Math.floor(rayY);
+                
+                if (mapX < 0 || mapX >= MAP_WIDTH || mapY < 0 || mapY >= MAP_HEIGHT) {
+                    return MAX_DEPTH;
+                }
+                
+                if (MAP[mapY][mapX] === 1) {
+                    return distance;
+                }
+            }
+            
+            return MAX_DEPTH;
+        }
+        
+        // Obtener carácter según distancia
+        function getShadeChar(distance) {
+            const index = Math.floor((distance / MAX_DEPTH) * SHADE_CHARS.length);
+            return SHADE_CHARS[Math.min(index, SHADE_CHARS.length - 1)];
+        }
+        
+        // Renderizar frame
+        function render() {
+            let output = '';
+            
+            for (let y = 0; y < SCREEN_HEIGHT; y++) {
+                for (let x = 0; x < SCREEN_WIDTH; x++) {
+                    // Calcular ángulo del rayo para esta columna
+                    const rayAngle = (player.angle - FOV / 2) + (x / SCREEN_WIDTH) * FOV;
+                    
+                    // Lanzar rayo
+                    const distance = castRay(rayAngle);
+                    
+                    // Corregir distancia (fish-eye correction)
+                    const correctedDistance = distance * Math.cos(rayAngle - player.angle);
+                    
+                    // Calcular altura de la pared
+                    const wallHeight = Math.floor((SCREEN_HEIGHT / 2) / correctedDistance);
+                    
+                    const ceiling = Math.floor(SCREEN_HEIGHT / 2 - wallHeight);
+                    const floor = Math.floor(SCREEN_HEIGHT / 2 + wallHeight);
+                    
+                    // Renderizar pixel
+                    if (y < ceiling) {
+                        output += ' '; // Cielo
+                    } else if (y >= ceiling && y <= floor) {
+                        output += getShadeChar(correctedDistance); // Pared
+                    } else {
+                        output += '.'; // Suelo
+                    }
+                }
+                output += '\n';
+            }
+            
+            screen.textContent = output;
+        }
+        
+        // Renderizar minimapa
+        function renderMinimap() {
+            let output = '';
+            
+            for (let y = 0; y < MAP_HEIGHT; y++) {
+                for (let x = 0; x < MAP_WIDTH; x++) {
+                    const px = Math.floor(player.x);
+                    const py = Math.floor(player.y);
+                    
+                    if (x === px && y === py) {
+                        // Jugador con dirección
+                        const dirChars = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+                        const dirIndex = Math.floor(((player.angle + Math.PI / 8) / (Math.PI * 2)) * 8) % 8;
+                        output += dirChars[dirIndex];
+                    } else if (MAP[y][x] === 1) {
+                        output += '█';
+                    } else {
+                        output += '·';
+                    }
+                    output += ' ';
+                }
+                output += '\n';
+            }
+            
+            minimap.textContent = output;
+        }
+        
+        // Actualizar jugador
+        function updatePlayer() {
+            // Rotación con teclado
+            if (keys['arrowleft']) player.angle -= ROTATION_SPEED;
+            if (keys['arrowright']) player.angle += ROTATION_SPEED;
+            
+            // Rotación con mouse
+            if (mouseMovementX !== 0) {
+                player.angle += mouseMovementX;
+                mouseMovementX = 0;
+            }
+            
+            // Normalizar ángulo
+            if (player.angle < 0) player.angle += Math.PI * 2;
+            if (player.angle >= Math.PI * 2) player.angle -= Math.PI * 2;
+            
+            // Movimiento
+            let newX = player.x;
+            let newY = player.y;
+            
+            if (keys['w']) {
+                newX += Math.cos(player.angle) * player.speed;
+                newY += Math.sin(player.angle) * player.speed;
+            }
+            if (keys['s']) {
+                newX -= Math.cos(player.angle) * player.speed;
+                newY -= Math.sin(player.angle) * player.speed;
+            }
+            if (keys['a']) {
+                newX += Math.cos(player.angle - Math.PI / 2) * player.speed;
+                newY += Math.sin(player.angle - Math.PI / 2) * player.speed;
+            }
+            if (keys['d']) {
+                newX += Math.cos(player.angle + Math.PI / 2) * player.speed;
+                newY += Math.sin(player.angle + Math.PI / 2) * player.speed;
+            }
+            
+            // Colisión
+            const mapX = Math.floor(newX);
+            const mapY = Math.floor(newY);
+            
+            if (mapX >= 0 && mapX < MAP_WIDTH && mapY >= 0 && mapY < MAP_HEIGHT) {
+                if (MAP[mapY][mapX] === 0) {
+                    player.x = newX;
+                    player.y = newY;
+                }
+            }
+        }
+        
+        // Game loop
+        let lastTime = 0;
+        let fps = 0;
+        
+        function gameLoop(currentTime) {
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            
+            // Calcular FPS
+            if (deltaTime > 0) {
+                fps = Math.round(1000 / deltaTime);
+                fpsDisplay.textContent = fps;
+            }
+            
+            // Actualizar
+            updatePlayer();
+            
+            // Renderizar
+            render();
+            renderMinimap();
+            
+            // Actualizar info
+            posDisplay.textContent = `(${player.x.toFixed(1)}, ${player.y.toFixed(1)})`;
+            angleDisplay.textContent = Math.round((player.angle * 180 / Math.PI) % 360);
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Iniciar juego
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
